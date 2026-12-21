@@ -64,6 +64,7 @@ sub get_current_error_type {
             $self->{todo_description} = $failure_profiles->{$type} . " - " . $description;
             last;
         }
+        $type = '';
     }
     unlock($errors_fh);
     close($errors_fh);
