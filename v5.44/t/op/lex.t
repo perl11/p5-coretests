@@ -8,7 +8,7 @@ use warnings;
 BEGIN {
     chdir "t" if -d "t";
     require './test.pl';
-    @INC= "../lib";
+    unshift @INC, "../lib";
 }
 
 plan(tests => 53);

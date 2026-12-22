@@ -23,3 +23,162 @@
 # - Fields are white space delimited. It's assumed $test and $type will have no spaces in them.
 #
 #comp/parser.t                COMPAT    We're not going to support ' as a package separator until we need to: https://github.com/rurban/perl-compiler/issues/217
+../lib/AnyDBM_File.t         PLAN      Plan was valid
+../lib/Benchmark.t           PLAN      Plan was valid
+../lib/blib.t                PLAN      Plan was valid
+../lib/charnames.t           SIG       Exit signal is 134 
+../lib/Config.t              PLAN      Plan was valid
+../lib/DB.t                  PLAN      Plan was valid
+../lib/diagnostics.t         PLAN      Plan was valid
+../lib/DirHandle.t           PLAN      Plan was valid
+../lib/dumpvar.t             PLAN      Plan was valid
+../lib/English.t             SIG       Exit signal is 139 
+../lib/feature.t             SIG       Exit signal is 134 
+../lib/FileHandle.t          PLAN      Plan was valid
+../lib/filetest.t            PLAN      Plan was valid
+../lib/integer.t             PLAN      Plan was valid
+../lib/Internals.t           PLAN      Plan was valid
+../lib/less.t                PLAN      Plan was valid
+../lib/locale.t              TESTS     Test results:
+../lib/locale_threads.t      PLAN      Plan was valid
+../lib/overload64.t          PLAN      Plan was valid
+../lib/overloading.t         PLAN      Plan was valid
+../lib/perl5db.t             TESTS     Test results:
+../lib/sort.t                PLAN      Plan was valid
+../lib/strict.t              SIG       Exit signal is 134 
+../lib/subs.t                SIG       Exit signal is 134 
+../lib/Symbol.t              PLAN      Plan was valid
+../lib/Thread.t              PLAN      Plan was valid
+../lib/utf8.t                PLAN      Plan was valid
+../lib/vars_carp.t           TESTS     Test results:
+../lib/vmsish.t              PLAN      Plan was valid
+../lib/warnings.t            SIG       Exit signal is 134 
+base/lex.t                   PLAN      Plan was valid
+comp/final_line_num.t        COMPAT    deliberate syntax error at EOF, cannot be compiled
+comp/fold.t                  PLAN      Plan was valid
+comp/hints.t                 PLAN      Plan was valid
+comp/opsubs.t                PLAN      Plan was valid
+comp/parser.t                SIG       Exit signal is 139 
+comp/proto.t                 SIG       Exit signal is 134 
+comp/uproto.t                TESTS     Test results:
+io/crlf_through.t            PLAN      Plan was valid
+io/errno.t                   TESTS     Test results:
+io/inplace.t                 TESTS     Test results:
+io/iprefix.t                 TESTS     Test results:
+io/layers.t                  TESTS     Test results:
+mro/c3_with_overload.t       TESTS     Test results:
+mro/c3_with_overload_utf8.t  TESTS     Test results:
+mro/isarev.t                 TESTS     Test results:
+mro/isarev_utf8.t            TESTS     Test results:
+mro/method_caching.t         PLAN      Plan was valid
+mro/method_caching_utf8.t    PLAN      Plan was valid
+mro/overload_c3.t            TESTS     Test results:
+mro/overload_c3_utf8.t       TESTS     Test results:
+mro/overload_dfs.t           TESTS     Test results:
+op/anonsub.t                 PLAN      Plan was valid
+op/attrhand.t                PLAN      Plan was valid
+op/attrs.t                   TESTS     Test results:
+op/caller.t                  PLAN      Plan was valid
+op/closure.t                 TESTS     Test results:
+op/const-optree.t            TESTS     Test results:
+op/coreamp.t                 PLAN      Plan was valid
+op/coresubs.t                PLAN      Plan was valid
+op/current_sub.t             PLAN      Plan was valid
+op/dbm.t                     TESTS     Test results:
+op/decl-refs.t               PLAN      Plan was valid
+op/die_unwind.t              TESTS     Test results:
+op/do.t                      PLAN      Plan was valid
+op/eval.t                    PLAN      Plan was valid
+op/glob.t                    TESTS     Test results:
+op/goto-sub.t                PLAN      Plan was valid
+op/goto_xs.t                 PLAN      Plan was valid
+op/gv.t                      PLAN      Plan was valid
+op/inccode-tie.t             PLAN      Plan was valid
+op/incfilter.t               PLAN      Plan was valid
+op/index.t                   PLAN      Plan was valid
+op/kvaslice.t                PLAN      Plan was valid
+op/kvhslice.t                PLAN      Plan was valid
+op/leaky-magic.t             TESTS     Test results:
+op/lex_assign.t              TESTS     Test results:
+op/magic.t                   SIG       Exit signal is 13 SIGPIPE
+op/method.t                  PLAN      Plan was valid
+op/mkdir.t                   PLAN      Plan was valid
+op/pack.t                    SIG       Exit signal is 139 
+op/pos.t                     PLAN      Plan was valid
+op/postfixderef.t            TESTS     Test results:
+op/protowarn.t               PLAN      Plan was valid
+op/quotemeta.t               TESTS     Test results:
+op/read.t                    PLAN      Plan was valid
+op/refstack.t                PLAN      Plan was valid
+op/require_errors.t          SIG       Exit signal is 134 
+op/reverse.t                 PLAN      Plan was valid
+op/runlevel.t                TESTS     Test results:
+op/signatures.t              PLAN      Plan was valid
+op/smartmatch.t              PLAN      Plan was valid
+op/sort.t                    PLAN      Plan was valid
+op/split.t                   TESTS     Test results:
+op/stash.t                   TESTS     Test results:
+op/stat.t                    TESTS     Test results:
+op/sub.t                     TESTS     Test results:
+op/sub_lval.t                TESTS     Test results:
+op/svflags.t                 PLAN      Plan was valid
+op/svleak.t                  PLAN      Plan was valid
+op/switch.t                  PLAN      Plan was valid
+op/symbolcache.t             PLAN      Plan was valid
+op/taint.t                   TESTS     Test results:
+op/threads-dirh.t            PLAN      Plan was valid
+op/threads.t                 PLAN      Plan was valid
+op/tie.t                     PLAN      Plan was valid
+op/tr.t                      PLAN      Plan was valid
+op/try.t                     TESTS     Test results:
+op/utfhash.t                 PLAN      Plan was valid
+op/warn.t                    PLAN      Plan was valid
+op/write.t                   PLAN      Plan was valid
+op/yadayada.t                TESTS     Test results:
+opbasic/magic_phase.t        PLAN      Plan was valid
+re/charset.t                 TESTS     Test results:
+re/fold_grind_8.t            PLAN      Plan was valid
+re/fold_grind_a.t            PLAN      Plan was valid
+re/fold_grind_aa.t           PLAN      Plan was valid
+re/fold_grind_d.t            PLAN      Plan was valid
+re/fold_grind_u.t            PLAN      Plan was valid
+re/overload.t                TESTS     Test results:
+re/pat.t                     PLAN      Plan was valid
+re/pat_advanced.t            PLAN      Plan was valid
+re/pat_re_eval.t             PLAN      Plan was valid
+re/pat_rt_report.t           PLAN      Plan was valid
+re/qr_gc.t                   TESTS     Test results:
+re/reg_eval_scope.t          PLAN      Plan was valid
+re/reg_fold.t                PLAN      Plan was valid
+re/reg_pmod.t                TESTS     Test results:
+re/regex_sets.t              SIG       Exit signal is 139 
+re/regexp_unicode_prop.t     TESTS     Test results:
+re/rxcode.t                  PLAN      Plan was valid
+re/subst.t                   PLAN      Plan was valid
+re/subst_amp.t               TESTS     Test results:
+re/subst_wamp.t              TESTS     Test results:
+re/substT.t                  TESTS     Test results:
+re/uniprops01.t              PLAN      Plan was valid
+re/uniprops02.t              PLAN      Plan was valid
+re/uniprops03.t              PLAN      Plan was valid
+re/uniprops04.t              PLAN      Plan was valid
+re/uniprops05.t              PLAN      Plan was valid
+re/uniprops06.t              PLAN      Plan was valid
+re/uniprops07.t              PLAN      Plan was valid
+re/uniprops08.t              PLAN      Plan was valid
+re/uniprops09.t              PLAN      Plan was valid
+re/uniprops10.t              PLAN      Plan was valid
+uni/attrs.t                  TESTS     Test results:
+uni/caller.t                 TESTS     Test results:
+uni/class.t                  PLAN      Plan was valid
+uni/fold.t                   TESTS     Test results:
+uni/greek.t                  PLAN      Plan was valid
+uni/gv.t                     PLAN      Plan was valid
+uni/latin2.t                 PLAN      Plan was valid
+uni/method.t                 PLAN      Plan was valid
+uni/package.t                PLAN      Plan was valid
+uni/parser.t                 TESTS     Test results:
+uni/stash.t                  TESTS     Test results:
+uni/tr_utf8.t                PLAN      Plan was valid
+uni/variables.t              PLAN      Plan was valid
+../lib/overload.t            PLAN      Plan was valid

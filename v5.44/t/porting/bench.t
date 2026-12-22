@@ -8,7 +8,7 @@
 
 BEGIN {
     chdir '..' if -f 'test.pl';
-    @INC = ( './lib' );
+    unshift @INC, ( './lib' );
     require './t/test.pl';
 }
 

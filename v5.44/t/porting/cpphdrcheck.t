@@ -2,7 +2,7 @@
 BEGIN {
     chdir "t" if -d "t";
     require './test.pl';
-    @INC = "../lib";
+    unshift @INC, "../lib";
 }
 
 use v5.38;

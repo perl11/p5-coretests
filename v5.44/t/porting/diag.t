@@ -2,9 +2,9 @@
 
 BEGIN {
   if (-f './TestInit.pm') {
-    @INC = '.';
+    unshift @INC, '.';
   } elsif (-f '../TestInit.pm') {
-    @INC = '..';
+    unshift @INC, '..';
   }
 }
 use TestInit qw(T); # T is chdir to the top level

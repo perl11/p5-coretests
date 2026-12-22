@@ -1,7 +1,7 @@
 #!./perl
 
 chdir 't' if -d 't';
-@INC = ( '.', '../lib' );
+unshift @INC, ( '.', '../lib' );
 
 our $local_tests = 5;
 require "../t/lib/common.pl";
