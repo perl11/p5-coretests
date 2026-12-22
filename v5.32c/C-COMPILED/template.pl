@@ -58,6 +58,8 @@ if ( $type eq 'COMPAT' || $type eq 'SKIP' ) {
 
 # need to run CORE test suite in t
 chdir "$FindBin::Bin/../../t" or die "Cannot chdir to t directory: $!";
+# core tests call ./perl, as in a perl build directory (op/magic.t pipes into it)
+symlink $^X, "perl" unless -e "perl";
 
 plan tests => 3 + 9 * scalar @optimizations;
 

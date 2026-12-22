@@ -20,3 +20,4 @@ v5.14/t/echo*
 v5.22/C-COMPILED/known_errors.*
 v5.*/t/Op_write.tmp
 v5.*/t/.perldb
+v5.*/t/perl
