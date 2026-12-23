@@ -26,21 +26,20 @@
 ../lib/AnyDBM_File.t         PLAN      Plan was valid
 ../lib/Benchmark.t           PLAN      Plan was valid
 ../lib/blib.t                PLAN      Plan was valid
-../lib/charnames.t           SIG       Exit signal is 134 
+../lib/charnames.t           EXIT      Exit code is 2
 ../lib/Config.t              PLAN      Plan was valid
 ../lib/DB.t                  PLAN      Plan was valid
 ../lib/diagnostics.t         PLAN      Plan was valid
 ../lib/DirHandle.t           PLAN      Plan was valid
 ../lib/dumpvar.t             PLAN      Plan was valid
-../lib/English.t             SIG       Exit signal is 139 
+../lib/English.t             PLAN      Plan was valid
 ../lib/FileHandle.t          PLAN      Plan was valid
 ../lib/filetest.t            PLAN      Plan was valid
 ../lib/integer.t             PLAN      Plan was valid
 ../lib/Internals.t           PLAN      Plan was valid
 ../lib/less.t                PLAN      Plan was valid
-../lib/locale.t              TESTS     Test results:
 ../lib/locale_threads.t      PLAN      Plan was valid
-../lib/overload.t            BC        ../lib/overload.c is generated (-O3,-fno-fold)
+../lib/overload.t            TESTS     Test results:
 ../lib/overload64.t          PLAN      Plan was valid
 ../lib/overloading.t         PLAN      Plan was valid
 ../lib/perl5db.t             TESTS     Test results:
@@ -54,7 +53,7 @@
 ../lib/warnings.t            PLAN      Plan was valid
 base/lex.t                   PLAN      Plan was valid
 cmd/subval.t                 PLAN      Plan was valid
-comp/final_line_num.t        BC        comp/final_line_num.c is generated (-O3,-fno-fold)
+comp/final_line_num.t        COMPAT        test source is a deliberate syntax error
 comp/fold.t                  PLAN      Plan was valid
 comp/form_scope.t            PLAN      Plan was valid
 comp/hints.t                 PLAN      Plan was valid
@@ -62,7 +61,7 @@ comp/opsubs.t                PLAN      Plan was valid
 comp/package.t               TESTS     Test results:
 comp/parser.t                PLAN      Plan was valid
 comp/parser_run.t            TESTS     Test results:
-comp/proto.t                 SIG       Exit signal is 139 
+comp/proto.t                 TESTS     Test results:
 comp/require.t               PLAN      Plan was valid
 comp/uproto.t                TESTS     Test results:
 io/layers.t                  TESTS     Test results:
@@ -70,7 +69,7 @@ io/open.t                    TESTS     Test results:
 mro/basic_01_c3_utf8.t       PLAN      Plan was valid
 mro/basic_01_dfs_utf8.t      PLAN      Plan was valid
 mro/basic_02_c3_utf8.t       PLAN      Plan was valid
-mro/basic_02_dfs_utf8.t      PLAN      Plan was valid
+mro/basic_02_dfs_utf8.t      COMPAT    cperl -c: Invalid script Devanagari in identifier
 mro/basic_03_c3_utf8.t       PLAN      Plan was valid
 mro/basic_03_dfs_utf8.t      PLAN      Plan was valid
 mro/basic_04_c3_utf8.t       PLAN      Plan was valid
@@ -80,57 +79,54 @@ mro/basic_05_dfs_utf8.t      PLAN      Plan was valid
 mro/basic_utf8.t             PLAN      Plan was valid
 mro/c3_with_overload.t       TESTS     Test results:
 mro/c3_with_overload_utf8.t  TESTS     Test results:
-mro/complex_c3_utf8.t        PLAN      Plan was valid
+mro/complex_c3_utf8.t        COMPAT    cperl -c: Invalid script Canadian_Aboriginal in identifier
 mro/complex_dfs_utf8.t       PLAN      Plan was valid
 mro/dbic_c3_utf8.t           PLAN      Plan was valid
-mro/dbic_dfs_utf8.t          PLAN      Plan was valid
-mro/isa_aliases_utf8.t       PLAN      Plan was valid
-mro/isa_c3_utf8.t            PLAN      Plan was valid
-mro/isa_dfs_utf8.t           PLAN      Plan was valid
+mro/dbic_dfs_utf8.t          COMPAT    cperl -c: Invalid script Katakana in identifier
+mro/isa_aliases_utf8.t       COMPAT    cperl -c: Invalid script Hangul in identifier
+mro/isa_c3_utf8.t            COMPAT    cperl -c: Invalid script Cyrillic in identifier
+mro/isa_dfs_utf8.t           COMPAT    cperl -c: Invalid script Cyrillic in identifier
 mro/isarev.t                 TESTS     Test results:
-mro/isarev_utf8.t            PLAN      Plan was valid
-mro/method_caching.t         PLAN      Plan was valid
-mro/method_caching_utf8.t    PLAN      Plan was valid
-mro/next_edgecases_utf8.t    PLAN      Plan was valid
+mro/isarev_utf8.t            COMPAT    cperl -c: Invalid script Cyrillic in identifier
+mro/method_caching_utf8.t    COMPAT    cperl -c: Invalid script Mandaic in identifier
+mro/next_edgecases_utf8.t    COMPAT    cperl -c: Invalid script Gujarati in identifier
 mro/next_goto_utf8.t         PLAN      Plan was valid
-mro/next_inanon_utf8.t       PLAN      Plan was valid
+mro/next_inanon_utf8.t       COMPAT    cperl -c: Invalid script Canadian_Aboriginal in identifier
 mro/next_ineval_utf8.t       PLAN      Plan was valid
 mro/next_method_utf8.t       PLAN      Plan was valid
-mro/next_NEXT_utf8.t         PLAN      Plan was valid
-mro/next_skip_utf8.t         PLAN      Plan was valid
+mro/next_NEXT_utf8.t         COMPAT    cperl -c: Invalid script Kannada in identifier
+mro/next_skip_utf8.t         COMPAT    cperl -c: Invalid script Myanmar in identifier
 mro/overload_c3.t            TESTS     Test results:
 mro/overload_c3_utf8.t       PLAN      Plan was valid
 mro/overload_dfs.t           TESTS     Test results:
 mro/package_aliases.t        PLAN      Plan was valid
-mro/package_aliases_utf8.t   PLAN      Plan was valid
-mro/pkg_gen_utf8.t           PLAN      Plan was valid
-mro/recursion_c3_utf8.t      PLAN      Plan was valid
-mro/recursion_dfs_utf8.t     PLAN      Plan was valid
+mro/package_aliases_utf8.t   COMPAT    cperl -c: Invalid script Bopomofo in identifier
+mro/pkg_gen_utf8.t           COMPAT    cperl -c: Invalid script Hangul in identifier
+mro/recursion_c3_utf8.t      COMPAT    cperl -c: Invalid script Runic in identifier
+mro/recursion_dfs_utf8.t     COMPAT    cperl -c: Invalid script Runic in identifier
 mro/vulcan_c3_utf8.t         PLAN      Plan was valid
 mro/vulcan_dfs_utf8.t        PLAN      Plan was valid
 op/anonconst.t               TESTS     Test results:
 op/attrhand.t                PLAN      Plan was valid
 op/attrproto.t               SIG       Exit signal is 139 
 op/attrs.t                   TESTS     Test results:
-op/blocks.t                  PLAN      Plan was valid
 op/bop.t                     TESTS     Test results:
 op/caller.t                  PLAN      Plan was valid
 op/chdir.t                   PLAN      Plan was valid
 op/closure.t                 TESTS     Test results:
-op/const-optree.t            SIG       Exit signal is 139 
-op/coreamp.t                 SIG       Exit signal is 134 
+op/const-optree.t            TESTS     Test results:
+op/coreamp.t                 PLAN      Plan was valid
 op/coresubs.t                PLAN      Plan was valid
 op/cproto.t                  TESTS     Test results:
 op/current_sub.t             PLAN      Plan was valid
 op/decl-refs.t               PLAN      Plan was valid
 op/do.t                      PLAN      Plan was valid
-op/each.t                    SIG       Exit signal is 139 
+op/each.t                    PLAN      Plan was valid
 op/eval.t                    PLAN      Plan was valid
 op/exec.t                    TESTS     Test results:
-op/goto.t                    SIG       Exit signal is 139 
+op/goto.t                    PLAN      Plan was valid
 op/goto_xs.t                 PLAN      Plan was valid
 op/gv.t                      PLAN      Plan was valid
-op/hash.t                    SIG       Exit signal is 139 
 op/hashwarn.t                PLAN      Plan was valid
 op/inccode-tie.t             PLAN      Plan was valid
 op/incfilter.t               PLAN      Plan was valid
@@ -138,12 +134,10 @@ op/index.t                   PLAN      Plan was valid
 op/int.t                     TESTS     Test results:
 op/kvaslice.t                PLAN      Plan was valid
 op/kvhslice.t                PLAN      Plan was valid
-op/lc.t                      TESTS     Test results:
 op/leaky-magic.t             TESTS     Test results:
 op/lex.t                     TESTS     Test results:
 op/lex_assign.t              TESTS     Test results:
-op/lexsub.t                  SIG       Exit signal is 139 
-op/magic.t                   SIG       Exit signal is 13 SIGPIPE
+op/magic.t                   PLAN      Plan was valid
 op/method.t                  PLAN      Plan was valid
 op/mkdir.t                   PLAN      Plan was valid
 op/mydef.t                   TESTS     Test results:
@@ -164,7 +158,7 @@ op/sprintf2.t                TESTS     Test results:
 op/stash.t                   TESTS     Test results:
 op/stat.t                    TESTS     Test results:
 op/sub.t                     TESTS     Test results:
-op/sub_lval.t                SIG       Exit signal is 139 
+op/sub_lval.t                TESTS     Test results:
 op/svleak.t                  PLAN      Plan was valid
 op/symbolcache.t             TESTS     Test results:
 op/taint.t                   TESTS     Test results:
@@ -218,18 +212,22 @@ re/uniprops07.t              PLAN      Plan was valid
 re/uniprops08.t              PLAN      Plan was valid
 re/uniprops09.t              PLAN      Plan was valid
 re/uniprops10.t              PLAN      Plan was valid
+uni/attrs.t                  COMPAT    cperl -c: Invalid script Hangul in identifier
+uni/bless.t                  COMPAT    cperl -c: Invalid script Kannada in identifier
 uni/caller.t                 TESTS     Test results:
 uni/class.t                  PLAN      Plan was valid
+uni/fold.t                   EXIT      Exit code is 34
+uni/goto.t                   COMPAT    cperl -c: Invalid script Hiragana in identifier
 uni/greek.t                  PLAN      Plan was valid
+uni/gv.t                     COMPAT    cperl -c: Invalid script Runic in identifier
 uni/latin2.t                 PLAN      Plan was valid
-uni/method.t                 PLAN      Plan was valid
+uni/method.t                 COMPAT    cperl -c: Invalid script Thai in identifier
 uni/opcroak.t                TESTS     Test results:
-uni/package.t                PLAN      Plan was valid
-uni/parser.t                 PLAN      Plan was valid
-uni/readline.t               PLAN      Plan was valid
+uni/package.t                COMPAT    cperl -c: Invalid script Thai in identifier
+uni/parser.t                 COMPAT    cperl -c: Invalid script Cyrillic in identifier
+uni/readline.t               COMPAT    cperl -c: Invalid script Georgian in identifier
 uni/select.t                 PLAN      Plan was valid
 uni/stash.t                  PLAN      Plan was valid
 uni/tr_utf8.t                SIG       Exit signal is 139 
 uni/universal.t              PLAN      Plan was valid
 uni/variables.t              PLAN      Plan was valid
-uni/write.t                  TESTS     Test results:
