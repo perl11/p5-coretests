@@ -1,13 +1,15 @@
 #!./perl
 
+my %origINC;
 BEGIN {
     chdir 't' if -d 't';
-    @INC = '.';
+    unshift @INC, '.';
     push @INC, '../lib', '../ext/re';
+    %origINC = %INC;
 }
 
 sub do_require {
-    %INC = ();
+    %INC = %origINC;
     write_file('bleah.pm',@_);
     eval { require "bleah.pm" };
     my @a; # magic guard for scope violations (must be first lexical in file)
@@ -34,7 +36,7 @@ if (grep -e, @files_to_delete) {
 
 my $Is_EBCDIC = (ord('A') == 193) ? 1 : 0;
 my $Is_UTF8   = (${^OPEN} || "") =~ /:utf8/;
-my $total_tests = 58;
+my $total_tests = 63;
 if ($Is_EBCDIC || $Is_UTF8) { $total_tests -= 3; }
 print "1..$total_tests\n";
 
@@ -82,6 +84,27 @@ print "ok ",$i++," - require v5 ignores sub named v5\n";
 eval { require 10.0.2; };
 print "# $@\nnot " unless $@ =~ /^Perl v10\.0\.2 required/;
 print "ok ",$i++," - require 10.0.2\n";
+
+# cperl versions with the c suffix [cperl #211]
+eval { require v5.5.630c; };
+print "# $@\nnot " if $@;
+print "ok ",$i++," - require v5.5.630c\n";
+
+eval { require 5.5.630c; };
+print "# $@\nnot " if $@;
+print "ok ",$i++," - require 5.5.630c\n";
+
+eval { require 5.005c };
+print "# $@\nnot " if $@;
+print "ok ",$i++," - require 5.005c\n";
+
+eval { require 10.0.2c; };
+print "# $@\nnot " unless $@ =~ /^Perl v10\.0\.2c required/;
+print "ok ",$i++," - require 10.0.2c\n";
+
+eval { require 10.002c; };
+print "# $@\nnot " unless $@ =~ /^Perl v10\.2\.0 required/;
+print "ok ",$i++," - require 10.002c\n";
 
 my $ver = 5.005_63;
 eval { require $ver; };
@@ -205,9 +228,9 @@ $foo = eval  {require bleah}; delete $INC{"bleah.pm"}; ++$::i;
 @foo = eval  {require bleah}; delete $INC{"bleah.pm"}; ++$::i;
        eval  {require bleah}; delete $INC{"bleah.pm"}; ++$::i;
 
-eval 'require ::bleah;';
-print "# $@\nnot " unless $@ =~ /^Bareword in require must not start with a double-colon:/;
-print "ok ", $i," - require ::bleah is banned\n";
+eval "require ::bleah;";
+print "not " unless $@ =~ /^Bareword in require maps to disallowed filename/;
+print "ok $i - invalid bareword require ::bleah RT #776270, CVE-2012-3878\n";
 
 # Test for fix of RT #24404 : "require $scalar" may load a directory
 my $r = "threads";
@@ -248,16 +271,16 @@ EOT
 
 {
     # Right. We really really need Config here.
-    require Config;
+    require Config; Config->import;
     die "Failed to load Config for some reason"
-	unless $Config::Config{version};
+	unless $Config{version};
 
     my $simple = ++$i;
     my $pmc_older = ++$i;
     my $pmc_dies = ++$i;
     my $no_pmc;
-    foreach(Config::non_bincompat_options()) {
-	if($_ eq "PERL_DISABLE_PMC"){
+    foreach (Config::non_bincompat_options()) {
+	if ($_ eq "PERL_DISABLE_PMC"){
 	    $no_pmc = 1;
 	    last;
 	}
@@ -332,7 +355,7 @@ if (defined &DynaLoader::boot_DynaLoader) {
 
 {
     BEGIN { ${^OPEN} = ":utf8\0"; }
-    %INC = ();
+    %INC = %origINC;
     write_file('bleah.pm',"package F; \$x = '\xD1\x9E';\n");
     eval { require "bleah.pm" };
     $i++;
@@ -342,7 +365,7 @@ if (defined &DynaLoader::boot_DynaLoader) {
 
 {
     BEGIN { ${^OPEN} = ":utf8\0"; }
-    %INC = ();
+    %INC = %origINC;
     write_file('bleah.pm',"require re; re->import('/x'); 1;\n");
     my $not = eval 'use bleah; "ab" =~ /a b/' ? "" : "not ";
     $i++;

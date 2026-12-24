@@ -15,8 +15,8 @@ BEGIN {
     require './test.pl';
     set_up_inc( qw(../lib) );
 }
-
 use strict;
+use Config;
 
 skip_all_without_config(qw(d_pipe d_fork d_waitpid d_getppid));
 plan (8);
@@ -37,9 +37,13 @@ sub fork_and_retrieve {
 	die "Garbled output '$_'"
 	    unless my ($how, $first, $second) = /^([a-z]+),(\d+),(\d+)\z/;
 	cmp_ok ($first, '>=', 1, "Parent of $which grandchild");
-
-    my $message = "grandchild waited until '$how'";
-    my $min_getppid_result = is_linux_container() ? 0 : 1;
+        my $message = "grandchild waited until '$how'";
+        my $min_getppid_result = is_linux_container() ? 0 : 1;
+        # This is an unstable assumption, see PR_SET_CHILD_SUBREAPER
+        #if (!$second and $^O eq 'linux' and $Config{osvers} > 3.4) {
+        #  ok (!$second, "No reparented orphaned $which grandchild on kernel $Config{osvers}")
+	#    ? note ($message) : diag ($message);
+        #} else {
 	cmp_ok ($second, '>=', $min_getppid_result, "New parent of orphaned $which grandchild")
 	    ? note ($message) : diag ($message);
 

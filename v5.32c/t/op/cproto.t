@@ -74,7 +74,7 @@ defined undef
 delete undef
 die (@)
 do undef
-dump ()
+dump (;\[$*])
 each (\[%@])
 else undef
 elsif undef
@@ -242,7 +242,7 @@ sqrt (_)
 srand (;$)
 stat (;*)
 state undef
-study (_)
+study (;\[$@%&*])
 sub undef
 substr ($$;$$)
 symlink ($$)

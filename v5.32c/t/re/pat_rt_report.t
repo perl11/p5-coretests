@@ -20,7 +20,7 @@ use warnings;
 use 5.010;
 use Config;
 
-plan tests => 2510;  # Update this when adding/deleting tests.
+plan tests => 2511;  # Update this when adding/deleting tests.
 
 run_tests() unless caller;
 
@@ -858,7 +858,8 @@ sub run_tests {
     {
          my $message = '$REGMARK in replacement; Bug 49190';
          our $REGMARK;
-         local $_ = "A";
+         no warnings 'experimental::lexical_topic';
+         my $_ = "A";
          ok(s/(*:B)A/$REGMARK/, $message);
          is($_, "B", $message);
          $_ = "CCCCBAA";
@@ -1140,12 +1141,16 @@ EOP
     {
         # rt
         fresh_perl_is(
-            'no warnings "regexp"; "foo"=~/((?1)){8,0}/; print "ok"',
+            '"foo"=~/((?1)){8,0}/; print "ok"',
             "ok", {},  'RT #130561 - allowing impossible quantifier should not cause SEGVs');
+
+        my $w;
+        local $SIG{__WARN__} = sub { $w .= shift };
         my $s= "foo";
-        no warnings 'regexp';
-        ok($s=~/(foo){1,0}|(?1)/,
+        ok(eval q($s=~/(foo){1,0}|(?1)/),
             "RT #130561 - allowing impossible quantifier should not break recursion");
+        like($w, qr/^Quantifier \{n,m\} with n > m can't match in regex;.*/,
+             "impossible quantifier warning");
     }
 	{
 		# RT #133892 Coredump in Perl_re_intuit_start

@@ -13,7 +13,7 @@ BEGIN {
 use strict;
 no warnings 'once';
 
-plan(tests => 162);
+plan(tests => 205);
 
 {
     # RT #126042 &{1==1} * &{1==1} would crash
@@ -51,35 +51,35 @@ sub D::d {"D::d"}
 
 # First, some basic checks of method-calling syntax:
 my $obj = bless [], "Pack";
-sub Pack::method { shift; join(",", "method", @_) }
-my $mname = "method";
+sub Pack::meth { shift; join(",", "meth", @_) }
+my $mname = "meth";
 
-is(Pack->method("a","b","c"), "method,a,b,c");
-is(Pack->$mname("a","b","c"), "method,a,b,c");
-is(method Pack ("a","b","c"), "method,a,b,c");
-is((method Pack "a","b","c"), "method,a,b,c");
+is(Pack->meth("a","b","c"), "meth,a,b,c");
+is(Pack->$mname("a","b","c"), "meth,a,b,c");
+is(meth Pack ("a","b","c"), "meth,a,b,c");
+is((meth Pack "a","b","c"), "meth,a,b,c");
 
-is(Pack->method(), "method");
-is(Pack->$mname(), "method");
-is(method Pack (), "method");
-is(Pack->method, "method");
-is(Pack->$mname, "method");
-is(method Pack, "method");
+is(Pack->meth(), "meth");
+is(Pack->$mname(), "meth");
+is(meth Pack (), "meth");
+is(Pack->meth, "meth");
+is(Pack->$mname, "meth");
+is(meth Pack, "meth");
 
-is($obj->method("a","b","c"), "method,a,b,c");
-is($obj->$mname("a","b","c"), "method,a,b,c");
-is((method $obj ("a","b","c")), "method,a,b,c");
-is((method $obj "a","b","c"), "method,a,b,c");
+is($obj->meth("a","b","c"), "meth,a,b,c");
+is($obj->$mname("a","b","c"), "meth,a,b,c");
+is((meth $obj ("a","b","c")), "meth,a,b,c");
+is((meth $obj "a","b","c"), "meth,a,b,c");
 
-is($obj->method(0), "method,0");
-is($obj->method(1), "method,1");
+is($obj->meth(0), "meth,0");
+is($obj->meth(1), "meth,1");
 
-is($obj->method(), "method");
-is($obj->$mname(), "method");
-is((method $obj ()), "method");
-is($obj->method, "method");
-is($obj->$mname, "method");
-is(method $obj, "method");
+is($obj->meth(), "meth");
+is($obj->$mname(), "meth");
+is((meth $obj ()), "meth");
+is($obj->meth, "meth");
+is($obj->$mname, "meth");
+is(meth $obj, "meth");
 
 is( A->d, "C::d");		# Update hash table;
 
@@ -156,28 +156,28 @@ $counter = 0;
 
 sub BB::AUTOLOAD {
   my $c = ++$counter;
-  my $method = $BB::AUTOLOAD;
-  my $msg = "B: In $method, $c";
-  eval "sub $method { \$msg }";
-  goto &$method;
+  my $meth = $BB::AUTOLOAD; 
+  my $msg = "BB: In $meth, $c";
+  eval "sub $meth { \$msg }";
+  goto &$meth;
 }
 sub C::AUTOLOAD {
   my $c = ++$counter;
-  my $method = $C::AUTOLOAD;
-  my $msg = "C: In $method, $c";
-  eval "sub $method { \$msg }";
-  goto &$method;
+  my $meth = $C::AUTOLOAD; 
+  my $msg = "C: In $meth, $c";
+  eval "sub $meth { \$msg }";
+  goto &$meth;
 }
 EOF
 
 is(A->e(), "C: In C::e, 1");	# We get a correct autoload
 is(A->e(), "C: In C::e, 1");	# Which sticks
 
-is(A->ee(), "B: In A::ee, 2"); # We get a generic autoload, method in top
-is(A->ee(), "B: In A::ee, 2"); # Which sticks
+is(A->ee(), "BB: In A::ee, 2"); # We get a generic autoload, method in top
+is(A->ee(), "BB: In A::ee, 2"); # Which sticks
 
-is(Y->f(), "B: In Y::f, 3");	# We vivify a correct method
-is(Y->f(), "B: In Y::f, 3");	# Which sticks
+is(Y->f(), "BB: In Y::f, 3");	# We vivify a correct method
+is(Y->f(), "BB: In Y::f, 3");	# Which sticks
 
 # This test is not intended to be reasonable. It is here just to let you
 # know that you broke some old construction. Feel free to rewrite the test
@@ -188,15 +188,15 @@ no warnings 'redefine';
 *BB::AUTOLOAD = sub {
   use warnings;
   my $c = ++$counter;
-  my $method = $::AUTOLOAD;
+  my $meth = $::AUTOLOAD; 
   no strict 'refs';
-  *$::AUTOLOAD = sub { "new B: In $method, $c" };
+  *$::AUTOLOAD = sub { "new BB: In $meth, $c" };
   goto &$::AUTOLOAD;
 };
 }
 
-is(A->eee(), "new B: In A::eee, 4");	# We get a correct $autoload
-is(A->eee(), "new B: In A::eee, 4");	# Which sticks
+is(A->eee(), "new BB: In A::eee, 4");	# We get a correct $autoload
+is(A->eee(), "new BB: In A::eee, 4");	# Which sticks
 
 # test that failed subroutine calls don't affect method calls
 {
@@ -244,28 +244,25 @@ like ($@, qr/^\QCan't locate object method "foo" via package "E::F" at/);
 
 # SUPER:: pseudoclass
 @Saab::ISA = "Souper";
-sub Souper::method { @_ }
+sub Souper::meth { @_ }
 @OtherSaab::ISA = "OtherSouper";
-sub OtherSouper::method { "Isidore Ropen, Draft Manager" }
+sub OtherSouper::meth { "Isidore Ropen, Draft Manager" }
 {
    my $o = bless [], "Saab";
    package Saab;
-   my @ret = $o->SUPER::method('whatever');
-   ::is $ret[0], $o, 'object passed to SUPER::method';
-   ::is $ret[1], 'whatever', 'argument passed to SUPER::method';
-   @ret = $o->SUPER'method('whatever');
-   ::is $ret[0], $o, "object passed to SUPER'method";
-   ::is $ret[1], 'whatever', "argument passed to SUPER'method";
-   @ret = Saab->SUPER::method;
-   ::is $ret[0], 'Saab', "package name passed to SUPER::method";
-   @ret = OtherSaab->SUPER::method;
+   my @ret = $o->SUPER::meth('whatever');
+   ::is $ret[0], $o, 'object passed to SUPER::meth';
+   ::is $ret[1], 'whatever', 'argument passed to SUPER::meth';
+   @ret = Saab->SUPER::meth;
+   ::is $ret[0], 'Saab', "package name passed to SUPER::meth";
+   @ret = OtherSaab->SUPER::meth;
    ::is $ret[0], 'OtherSaab',
-      "->SUPER::method uses current package, not invocant";
-}
+      "->SUPER::meth uses current package, not invocant";
+}  
 () = *SUPER::;
 {
    local our @ISA = "Souper";
-   is eval { (main->SUPER::method)[0] }, 'main',
+   is eval { (main->SUPER::meth)[0] }, 'main',
       'Mentioning *SUPER:: does not stop ->SUPER from working in main';
 }
 {
@@ -282,8 +279,8 @@ sub OtherSouper::method { "Isidore Ropen, Draft Manager" }
     ::is eval { Mover->SUPER::dohtem; }, 'dohtem',
         'SUPER inside moved package';
     undef *door::dohtem;
-    *door::dohtem = sub { 'method' };
-    ::is eval { Mover->SUPER::dohtem; }, 'method',
+    *door::dohtem = sub { 'meth' };
+    ::is eval { Mover->SUPER::dohtem; }, 'meth',
         'SUPER inside moved package respects method changes';
 }
 
@@ -305,7 +302,7 @@ package bar120694 {
     }
 }
 is bless( [] => "foo120694" )->plugh, 'xyzzy',
-    '->SUPER::method autoloading uses parent of current pkg';
+    '->SUPER::meth autoloading uses parent of current pkg';
 
 
 # failed method call or UNIVERSAL::can() should not autovivify packages
@@ -422,13 +419,13 @@ is $kalled, 1, 'calling a class method via a magic variable';
 
 {
     package NulTest;
-    sub method { 1 }
+    sub meth { 1 }
 
     package main;
     eval {
-        NulTest->${ \"method\0Whoops" };
+        NulTest->${ \"meth\0Whoops" };
     };
-    like $@, qr/Can't locate object method "method\0Whoops" via package "NulTest" at/,
+    like $@, qr/Can't locate object method "meth\0Whoops" via package "NulTest" at/,
             "method lookup is nul-clean";
 
     *NulTest::AUTOLOAD = sub { our $AUTOLOAD; return $AUTOLOAD };
@@ -536,17 +533,17 @@ package egakacp {
   sub ASI::m { shift; "@_" };
   my @a = (bless([]), 'arg');
   my $r = SUPER::m{@a};
-  ::is $r, 'arg', 'method{@array}';
+  ::is $r, 'arg', 'meth{@array}';
   $r = SUPER::m{}@a;
-  ::is $r, 'arg', 'method{}@array';
+  ::is $r, 'arg', 'meth{}@array';
   $r = SUPER::m{@a}"b";
-  ::is $r, 'arg b', 'method{@array}$more_args';
+  ::is $r, 'arg b', 'meth{@array}$more_args';
 }
 
-# [perl #114924] SUPER->method
+# [perl #114924] SUPER->meth
 @SUPER::ISA = "SUPPER";
 sub SUPPER::foo { "supper" }
-is "SUPER"->foo, 'supper', 'SUPER->method';
+is "SUPER"->foo, 'supper', 'SUPER->meth';
 
 sub flomp { "flimp" }
 sub main::::flomp { "flump" }
@@ -574,8 +571,8 @@ like $@,
  sub IO::Handle::self { $_[0] }
 # This used to stringify the glob:
 is *stdout2->self, (\*stdout2)->self,
-  '*glob->method is equiv to (\*glob)->method';
-sub { $_[0] = *STDOUT; is $_[0]->self, \$::h{k}, '$pvlv_glob->method' }
+  '*glob->meth is equiv to (\*glob)->meth';
+sub { $_[0] = *STDOUT; is $_[0]->self, \$::h{k}, '$pvlv_glob->meth' }
  ->($::h{k});
 
 # Test that PL_stashcache doesn't change the resolution behaviour for file
@@ -721,6 +718,232 @@ fresh_perl_is('eval { {}->$x }; print $@;',
               "Can't call method \"\" on unblessed reference at - line 1.",
               {},
               "no crash with undef method name on unblessed ref");
+
+# cperl #444: a static method call, bound at compile-time to the sub of
+# the class [cperl #329], does the method resolution when the sub was
+# removed later.
+{
+    package GH444::Base;
+    sub new { bless {base => 1}, shift }
+    sub hi { "Base::hi" }
+    package GH444::Kid;
+    our @ISA = ('GH444::Base');
+    sub new { bless {kid => 1}, shift }
+    sub hi { "Kid::hi" }
+    sub ho { "Kid::ho" }
+    package GH444::Auto;
+    our @ISA = ('GH444::Base');
+    our $AUTOLOAD;
+    sub gone { "Auto::gone" }
+    sub AUTOLOAD { "AUTOLOAD $AUTOLOAD" }
+    package GH444::XSBase;
+    sub SvREFCNT { "XSBase::SvREFCNT" }
+    package main;
+    sub gh444_new  { GH444::Kid->new() }
+    # the plain static calls, the others are inlined with a cvcheck guard
+    sub gh444_hi   { no inline; GH444::Kid->hi }
+    sub gh444_ho   { no inline; GH444::Kid->ho }
+    sub gh444_gone { GH444::Auto->gone }
+    sub gh444_xs   { Internals->SvREFCNT }
+
+    is(gh444_hi(), 'Kid::hi', 'static method call');
+    {
+        no warnings 'redefine';
+        local *GH444::Kid::hi = sub { "local hi" };
+        is(gh444_hi(), 'local hi', 'static method call with local *name = sub');
+    }
+    is(gh444_hi(), 'Kid::hi', 'static method call after local *name = sub');
+    {
+        local *GH444::Kid::hi;
+        is(gh444_hi(), 'Base::hi', 'static method call with local *name');
+    }
+    is(gh444_hi(), 'Kid::hi', 'static method call after local *name');
+    {
+        no warnings 'redefine';
+        *GH444::Kid::hi = sub { "new hi" };
+    }
+    is(gh444_hi(), 'new hi', 'static method call of a redefined sub');
+    undef *GH444::Kid::hi;
+    is(gh444_hi(), 'Base::hi', 'static method call after undef *name');
+    is(gh444_hi(), 'Base::hi', 'static method call after undef *name, cached');
+    {
+        no warnings 'redefine';
+        *GH444::Kid::hi = sub { "again hi" };
+    }
+    is(gh444_hi(), 'again hi', 'static method call of a sub defined again');
+
+    undef *GH444::Kid::new;
+    delete $GH444::Kid::{new};
+    my $o = gh444_new();
+    is(ref $o, 'GH444::Kid', 'static method call after delete $Class::{name}');
+    ok($o->{base}, 'static method call of the inherited method');
+
+    undef *GH444::Kid::ho;
+    eval { gh444_ho() };
+    like($@, qr/^Can't locate object method "ho" via package "GH444::Kid" /,
+         'static method call of a removed sub without inherited method');
+    undef *GH444::Kid::hi;
+    delete $GH444::Base::{hi};
+    eval { gh444_hi() };
+    like($@, qr/^Can't locate object method "hi" via package "GH444::Kid" /,
+         'static method call after the inherited method was deleted');
+
+    undef *GH444::Auto::gone;
+    is(gh444_gone(), 'AUTOLOAD GH444::Auto::gone',
+       'static method call after undef *name with AUTOLOAD');
+
+    {
+        local @Internals::ISA = ('GH444::XSBase');
+        local *Internals::SvREFCNT;
+        is(gh444_xs(), 'XSBase::SvREFCNT',
+           'static XS method call with local *name');
+    }
+
+    class GH444::CP { method hi { "CP::hi" } }
+    class GH444::CC is GH444::CP { method hi { "CC::hi" } }
+    sub gh444_class { GH444::CC->hi }
+    is(gh444_class(), 'CC::hi', 'static class method call');
+    {
+        local *GH444::CC::hi;
+        is(gh444_class(), 'CP::hi', 'static class method call with local *name');
+    }
+    is(gh444_class(), 'CC::hi', 'static class method call after local *name');
+    undef *GH444::CC::hi;
+    is(gh444_class(), 'CP::hi', 'static class method call after undef *name');
+}
+
+# cperl #464: a constant object as invocant is not bound at compile-time
+# by its stringification, its overloading needs no ""
+{
+    package GH464; use overload '+' => sub { 42 };
+    sub m464 { "m464:" . ref $_[0] }
+    package GH464::Sub; our @ISA = ('GH464');
+    package main;
+    use constant GH464_O => bless [], 'GH464';
+    use constant GH464_S => bless {}, 'GH464::Sub';
+    is(GH464_O->m464, 'm464:GH464', 'method call on a constant object');
+    is(GH464_S->m464, 'm464:GH464::Sub', 'inherited method call on a constant object');
+}
+
+# cperl #458: a static method call does the method resolution when the
+# GV it is bound to was removed from the stash: by delete, by clearing
+# the stash (Class::Unload) or when the stash was freed.
+{
+    package GH458::Base;
+    sub new { "Base::new" }
+    sub hi { "Base::hi" }
+    package GH458::Kid;
+    our @ISA;
+    sub new { "Kid::new" }
+    sub hi { "Kid::hi" }
+    sub ho { "Kid::ho" }
+    sub he { "Kid::he" }
+    package GH458::Unl;
+    sub m1 { "Unl::m1" }
+    sub m2 { "Unl::m2" }
+    package GH458::Clr;
+    sub m1 { "Clr::m1" }
+    package GH458::Und;
+    sub m1 { "Und::m1" }
+    package GH458::Gone;
+    sub m1 { "Gone::m1" }
+    package GH458::XSBase;
+    sub SvREADONLY { "XSBase::SvREADONLY" }
+    package main;
+    # the plain static calls, the others are inlined with a cvcheck guard
+    sub gh458_new { GH458::Kid->new }
+    sub gh458_hi  { GH458::Kid->hi }
+    sub gh458_ho  { no inline; GH458::Kid->ho }
+    sub gh458_he  { GH458::Kid->he }
+    sub gh458_u1  { GH458::Unl->m1 }
+    sub gh458_u2  { no inline; GH458::Unl->m2 }
+    sub gh458_clr { GH458::Clr->m1 }
+    sub gh458_und { GH458::Und->m1 }
+    sub gh458_gone { GH458::Gone->m1 }
+    sub gh458_xs  { Internals->SvREADONLY }
+    my $call = sub {
+        my $r = eval { $_[0]->() };
+        defined $r ? $r : $@ =~ s/ at .*//sr;
+    };
+    my $nometh = qr/^Can't locate object method "(\w+)" via package "GH458::\w+"/;
+
+    is($call->(\&gh458_hi), 'Kid::hi', 'static method call');
+    delete $GH458::Kid::{hi};
+    like($call->(\&gh458_hi), $nometh, 'inlined static method call after delete $Class::{name}');
+    delete $GH458::Kid::{ho};
+    like($call->(\&gh458_ho), $nometh, 'static method call after delete $Class::{name}');
+    @GH458::Kid::ISA = ('GH458::Base');
+    is($call->(\&gh458_hi), 'Base::hi', 'deleted static method: inherited after @ISA change');
+    like($call->(\&gh458_ho), $nometh, 'deleted static method: not inherited');
+
+    # Moo extends replacing new
+    delete $GH458::Kid::{new};
+    is($call->(\&gh458_new), 'Base::new', 'deleted static method: inherited new');
+    { no strict 'refs'; *{"GH458::Kid::new"} = sub { "Kid::new2" } }
+    is($call->(\&gh458_new), 'Kid::new2', 'static method call of a new sub');
+
+    my $gv = delete $GH458::Kid::{he};
+    like($call->(\&gh458_he), $nometh, 'static method call after delete');
+    $GH458::Kid::{he} = $gv;
+    is($call->(\&gh458_he), 'Kid::he', 'static method call after the GV is back');
+
+    # Class::Unload: delete all symbols
+    for my $sym (keys %GH458::Unl::) { delete $GH458::Unl::{$sym} }
+    like($call->(\&gh458_u1), $nometh, 'inlined static method call after unload');
+    like($call->(\&gh458_u2), $nometh, 'static method call after unload');
+    eval 'package GH458::Unl; sub m1 { "Unl::m1 again" } sub m2 { "Unl::m2 again" } 1'
+      or die $@;
+    is($call->(\&gh458_u1), 'Unl::m1 again', 'inlined static method call after reload');
+    is($call->(\&gh458_u2), 'Unl::m2 again', 'static method call after reload');
+
+    %GH458::Clr:: = ();
+    like($call->(\&gh458_clr), $nometh, 'static method call after %Class:: = ()');
+    undef %GH458::Und::;
+    like($call->(\&gh458_und), $nometh, 'static method call after undef %Class::');
+    delete $GH458::{"Gone::"};
+    like($call->(\&gh458_gone), qr/^Can't locate object method "m1" via package "GH458::Gone" \(perhaps/,
+         'static method call after the stash was deleted');
+
+    {
+        local @Internals::ISA = ('GH458::XSBase');
+        delete local $Internals::{SvREADONLY};
+        is($call->(\&gh458_xs), 'XSBase::SvREADONLY',
+           'static XS method call after delete $Class::{name}');
+    }
+    like($call->(\&gh458_xs), qr/^Usage: Internals::SvREADONLY/,
+         'static XS method call after the GV is back');
+
+    # the stash is deleted or replaced, but kept alive by an object
+    package GH458::Kept { sub m1 { "Kept::m1" } }
+    package GH458::Old  { sub m1 { "Old::m1" } }
+    package GH458::New  { sub m1 { "New::m1" } }
+    sub gh458_kept { GH458::Kept->m1 }
+    sub gh458_old  { GH458::Old->m1 }
+    my $kept = bless {}, 'GH458::Kept';
+    my $old  = bless {}, 'GH458::Old';
+    delete $GH458::{"Kept::"};
+    like($call->(\&gh458_kept), qr/^Can't locate object method "m1" via package "GH458::Kept" \(perhaps/,
+         'static method call after the stash was deleted, kept alive');
+    *GH458::Old:: = *GH458::New::;
+    is($call->(\&gh458_old), 'New::m1', 'static method call after the stash was replaced');
+
+    # the same GV back in its stash is bound again
+    package GH458::Back { sub m1 { "Back::m1" } }
+    sub gh458_back  { GH458::Back->m1 }
+    sub gh458_backn { no inline; GH458::Back->m1 }
+    {
+        delete local $GH458::Back::{m1};
+        like($call->(\&gh458_back), $nometh, 'static method call with delete local');
+    }
+    is($call->(\&gh458_back), 'Back::m1', 'inlined static method call after delete local');
+    is($call->(\&gh458_backn), 'Back::m1', 'static method call after delete local');
+    SKIP: {
+        skip_if_miniperl("no B with miniperl", 1);
+        require B;
+        ok(!(B::svref_2object(\*GH458::Back::m1)->GvFLAGS & 0x200),
+           'the GV back in its stash is bound again (no GVf_REMOVED)');
+    }
+}
 
 __END__
 #FF9900

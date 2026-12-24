@@ -36,7 +36,7 @@ $ENV{LANGUAGE} = 'C';		# Ditto in GNU.
 my $Is_VMS   = $^O eq 'VMS';
 my $Is_Win32 = $^O eq 'MSWin32';
 
-plan(tests => 41);
+plan(tests => 44);
 
 my $Perl = which_perl();
 
@@ -130,11 +130,16 @@ is( <<~`END`,                   "ok\n",     '<<~`HEREDOC`' );
   END
 
 {
+    no warnings 'experimental::lexical_topic';
+    my $_ = qq($Perl -le "print 'ok'");
+    is( readpipe, "ok\n", 'readpipe default argument' );
     sub rpecho { qq($Perl -le "print '$_[0]'") }
     is scalar(readpipe(rpecho("b"))), "b\n",
 	"readpipe with one argument in scalar context";
     is join(",", "a", readpipe(rpecho("b")), "c"), "a,b\n,c",
-	"readpipe with one argument in list context";
+        "readpipe with one argument in list context";
+}
+{
     local $_ = rpecho("f");
     is scalar(readpipe), "f\n",
 	"readpipe default argument in scalar context";
@@ -148,7 +153,7 @@ is( <<~`END`,                   "ok\n",     '<<~`HEREDOC`' );
     is join(",", "a", readpipe(rpechocxt()), "b"), "a,scalar\n,b",
 	"readpipe argument context in list context";
     foreach my $args ("(\$::p,\$::q)", "((\$::p,\$::q))") {
-	foreach my $lvalue ("my \$r", "my \@r") {
+	foreach my $lvalue ("my \$r; \$r", "my \@r; \@r") {
 	    eval("$lvalue = readpipe$args if 0");
 	    like $@, qr/\AToo many arguments for /;
 	}
@@ -177,6 +182,25 @@ TODO: {
 
     ok( !exec("lskdjfalksdjfdjfkls"), 
         "exec failure doesn't terminate process");
+}
+
+SKIP: {
+   # avoid pid caching (fixed in 5.16), eval system args before call
+   skip '[perl #123775] test doesn\'t work on Windows/VMS', 2 if $Is_VMS || $Is_Win32;
+   open my $fh, '-|', 'echo', $$;
+   my $pid = <$fh>;
+   chomp $pid;
+   isnt($pid, $$, 'Pid is as expected in openpipe');
+
+   skip 'Can\'t load POSIX' if not eval { require POSIX };
+   if (my $child = open my $fh, '-|') {
+      my $pid = <$fh>;
+      chomp $pid;
+      is($pid, $child, 'Pid is as expected in system');
+   } else {
+      system 'echo', $$;
+      POSIX::_exit(0);
+   }
 }
 
 {

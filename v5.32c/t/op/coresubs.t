@@ -14,13 +14,17 @@ BEGIN {
 
 use B;
 
+# TODO: allow &CORE::class NAME {}, but no matching ops yet
+my %oowords = map +($_=>1), qw (
+  class method multi has role
+);
 my %unsupported = map +($_=>1), qw (
  __DATA__ __END__ AUTOLOAD BEGIN UNITCHECK CORE DESTROY END INIT CHECK and
   cmp default do dump else elsif eq eval for foreach
   format ge given goto grep gt if isa last le local lt m map my ne next
   no  or  our  package  print  printf  q  qq  qr  qw  qx  redo  require
   return s say sort state sub tr unless until use
-  when while x xor y
+  when while x xor y macro quasi
 );
 my %args_for = (
   dbmopen  => '%1,$2,$3',
@@ -47,9 +51,17 @@ open my $kh, $keywords_file
 while(<$kh>) {
   if (m?__END__?..${\0} and /^[+-]/) {
     chomp(my $word = $');
-    if($unsupported{$word}) {
+    if ($unsupported{$word}) {
       $tests ++;
       ok !defined &{"CORE::$word"}, "no CORE::$word";
+    }
+    elsif ($oowords{$word}) { # TODO class,role,method,multi,has
+      $tests ++;
+      $tests ++;
+      ok defined &{"CORE::$word"}, "defined CORE::$word";
+      my $proto = prototype "CORE::$word";
+      *{"my$word"} = \&{"CORE::$word"};
+      is prototype \&{"my$word"}, $proto, "prototype of &CORE::$word";
     }
     else {
       $tests += 2;
@@ -60,6 +72,7 @@ while(<$kh>) {
       *{"my$word"} = \&{"CORE::$word"};
       is prototype \&{"my$word"}, $proto, "prototype of &CORE::$word";
 
+      next if $word eq 'extern';
       CORE::state $protochar = qr/([^\\]|\\(?:[^[]|\[[^]]+\]))/;
       my $numargs =
             $word eq 'delete' || $word eq 'exists' ? 1 :

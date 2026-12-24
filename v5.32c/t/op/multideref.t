@@ -233,7 +233,7 @@ sub defer {}
     is $x[qw(rt131627)->$*], 11, 'RT #131627: $a[qw(var)->$*]';
 }
 
-# this used to leak - run the code for ASan to spot any problems
+# this used to leak - run the code with ASan to spot any problems
 {
     package Foo;
     our %FIELDS = ();

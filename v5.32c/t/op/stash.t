@@ -5,8 +5,9 @@ BEGIN {
     require "./test.pl";
     set_up_inc( qw(../lib) );
 }
+use Config;
 
-plan( tests => 55 );
+plan( tests => 56 );
 
 # Used to segfault (bug #15479)
 fresh_perl_like(
@@ -26,10 +27,10 @@ fresh_perl_is(
 
 # Used to segfault, too
 SKIP: {
- skip_if_miniperl('requires XS');
+  skip_if_miniperl('requires XS');
   fresh_perl_like(
     'sub foo::bar{}; $mro::{get_mro}=*foo::bar; undef %foo::; require mro',
-     qr/^Subroutine mro::get_mro redefined at /,
+     qr/^Subroutine mro::get_mro redefined/,
     { switches => [ '-w' ] },
     q(Defining an XSUB over an existing sub with no stash under warnings),
   );
@@ -41,18 +42,19 @@ SKIP: {
 {
     local $ENV{PERL_DESTRUCT_LEVEL} = 2;
     fresh_perl_is(
-		  'package A::B; sub a { // }; %A::=""',
-		  '',
-		  {},
-		  );
+      'package A::B; sub a { // }; %A::=""',
+      '',
+      {},
+      );
     # Variant of the above which creates an object that persists until global
     # destruction, and triggers an assertion failure prior to change
     # a420522db95b7762
     fresh_perl_is(
-		  'use Exporter; package A; sub a { // }; delete $::{$_} for keys %::',
-		  '',
-		  {},
-		  );
+      'use Exporter; package A; sub a { // };'
+      .'for (sort keys %::) {delete $::{$_} if !/^(\!|Internals)$/ and !Internals::SvREADONLY(%{$_})}',
+      '',
+      {},
+      );
 }
 
 # now tests with strictures
@@ -77,7 +79,11 @@ SKIP: {
 
     object_ok( $gv, "B::GV", "deleted stash entry leaves CV with valid GV");
     is( b($sub)->CvFLAGS & $CVf_ANON, $CVf_ANON, "...and CVf_ANON set");
-    is( eval { $gv->NAME }, "__ANON__", "...and an __ANON__ name");
+    if ($Config{usenamedanoncv}) {
+        is( eval { $gv->NAME }, "one@", "...and the one@ name");
+    } else {
+        is( eval { $gv->NAME }, "__ANON__", "...and an __ANON__ name");
+    }
     is( eval { $gv->STASH->NAME }, "one", "...but leaves stash intact");
 
     $sub = do {
@@ -89,7 +95,11 @@ SKIP: {
 
     object_ok( $gv, "B::GV", "cleared stash leaves CV with valid GV");
     is( b($sub)->CvFLAGS & $CVf_ANON, $CVf_ANON, "...and CVf_ANON set");
-    is( eval { $gv->NAME }, "__ANON__", "...and an __ANON__ name");
+    if ($Config{usenamedanoncv}) {
+        is( eval { $gv->NAME }, "two@", "...and the two@ name");
+    } else {
+        is( eval { $gv->NAME }, "__ANON__", "...and an __ANON__ name");
+    }
     is( eval { $gv->STASH->NAME }, "two", "...but leaves stash intact");
 
     $sub = do {
@@ -101,7 +111,11 @@ SKIP: {
 
     object_ok( $gv, "B::GV", "undefed stash leaves CV with valid GV");
     is( b($sub)->CvFLAGS & $CVf_ANON, $CVf_ANON, "...and CVf_ANON set");
-    is( eval { $gv->NAME }, "__ANON__", "...and an __ANON__ name");
+    if ($Config{usenamedanoncv}) {
+        is( eval { $gv->NAME }, "three@", "...and the three@ name");
+    } else {
+        is( eval { $gv->NAME }, "__ANON__", "...and an __ANON__ name");
+    }
     is( eval { $gv->STASH->NAME }, "__ANON__", "...and an __ANON__ stash");
 
     my $sub = do {
@@ -170,7 +184,11 @@ SKIP: {
 	my $cv = B::svref_2object($r);
 	my $gv = $cv->GV;
 	ok($gv->isa(q/B::GV/), "orphaned CV has valid GV");
-	is($gv->NAME, '__ANON__', "orphaned CV has anon GV");
+        if ($Config{usenamedanoncv}) {
+	  is($gv->NAME, 'f@', "orphaned CV has anon GV");
+        } else {
+	  is($gv->NAME, '__ANON__', "orphaned CV has anon GV");
+        }
     }
 
     # deleting __ANON__ glob shouldn't break things
@@ -179,21 +197,29 @@ SKIP: {
 	package FOO3;
 	sub named {};
 	my $anon = sub {};
-	my $named = eval q[*named{CODE}]; # not \&named; we want a real GV
+	my $named = eval q[\&named];
 	package main;
 	delete $FOO3::{named}; # make named anonymous
 
-	delete $FOO3::{__ANON__}; # whoops!
+        if ($Config{usenamedanoncv}) {
+          delete $FOO3::{'named@'}; # whoops!
+        } else {
+          delete $FOO3::{__ANON__}; # whoops!
+        }
 	my ($cv,$gv);
 	$cv = B::svref_2object($named);
 	$gv = $cv->GV;
 	ok($gv->isa(q/B::GV/), "ex-named CV has valid GV");
-	is($gv->NAME, '__ANON__', "ex-named CV has anon GV");
+        if ($Config{usenamedanoncv}) {
+	  is($gv->NAME, 'named@', "ex-named CV has anon GV");
+        } else {
+          is($gv->NAME, '__ANON__', "ex-named CV has anon GV");
+        }
 
 	$cv = B::svref_2object($anon);
 	$gv = $cv->GV;
 	ok($gv->isa(q/B::GV/), "anon CV has valid GV");
-	is($gv->NAME, '__ANON__', "anon CV has anon GV");
+        is($gv->NAME, '__ANON__', "Empty anon CV has anon GV");
     }
 
     {
@@ -234,6 +260,38 @@ fresh_perl_is(
     {},
     "no segfault with overload/deleted stash entry [#58530]",
 );
+
+# [cperl #427] Foo->import without an import method stored its freed
+# dummy CV in *Foo::import@. Every sub in every stash must have a GV
+# with a named stash, as needed by Sub::Util::subname and B.
+SKIP: {
+  skip "no B under miniperl", 1 if is_miniperl;
+fresh_perl_is(<<'EOS', "ok", { switches => ['-MB'] },
+package Foo; package main;
+Foo->import for 1..3; Foo->unimport; Foo->unimport;
+my (@bad, %seen);
+sub walk {
+  my $pkg = shift;
+  return if $seen{$pkg}++;
+  no strict 'refs';
+  for my $k (keys %{"${pkg}::"}) {
+    if ($k =~ /^(.+)::$/) {
+      walk($pkg eq 'main' ? $1 : "${pkg}::$1") unless $1 eq 'main';
+      next;
+    }
+    my $e = ${"${pkg}::"}{$k};
+    my $cv = ref \$e eq 'GLOB' ? *{$e}{CODE} : ref $e eq 'CODE' ? $e : next;
+    next unless $cv;
+    push @bad, "${pkg}::$k"
+      unless ref $cv eq 'CODE'
+        && defined eval { B::svref_2object($cv)->GV->STASH->NAME };
+  }
+}
+walk('main');
+print @bad ? "bad: @bad" : "ok";
+EOS
+    "dummy import methods are not stored, all subs have a named GV");
+}
 
 # make sure having a sub called __ANON__ doesn't confuse perl.
 
@@ -302,8 +360,9 @@ fresh_perl_is(
 }
 
 # [perl #88138] ' not equivalent to :: before a null
-${"a'\0b"} = "c";
-is ${"a::\0b"}, "c", "' is equivalent to :: before a null";
+# This is now an error
+#${"a'\0b"} = "c";
+#is ${"a::\0b"}, "c", "' is equivalent to :: before a null";
 
 # [perl #101486] Clobbering the current package
 ok eval '
@@ -349,6 +408,13 @@ is runperl(
    ),
    "ok\n",
    "[perl #128238] non-stashes in stashes";
+
+is runperl(
+  prog => 'my str $s; print str::->isa(q(str)) ? qq(ok\n) : q()',
+  stderr => 1,
+  ),
+  "ok\n",
+  "[cperl #171] method calls on protected stashes";
 
 is runperl(
     prog => '%:: = (); print *{q|::|}, qq|\n|',

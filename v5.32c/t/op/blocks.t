@@ -164,7 +164,7 @@ fresh_perl_is(
 );
 
 SKIP: {
-    skip "VMS doesn't have the perl #2754 bug", 3 if $^O eq 'VMS';
+    skip "VMS doesn't have the perl #2754 bug", 3 if $^O eq 'VMS'; #cperl: but why skipping then?
     fresh_perl_is(
         "$testblocks BEGIN { exit 0; }",
         "begin\nunitcheck\ncheck\ninit\nend",
@@ -187,12 +187,7 @@ SKIP: {
     );
 }
 
-
 SKIP: {
-    if ($^O =~ /^(MSWin32|NetWare|os2)$/) {
-        skip "non_UNIX plafforms and PERL_EXIT_DESTRUCT_END (RT #132863)", 6;
-    }
-
     fresh_perl_is(
         "$testblocks BEGIN { exit 1; }",
         "begin\nunitcheck\ncheck\nend",
@@ -220,7 +215,6 @@ SKIP: {
         {},
         "UNITCHECK{die} should exit"
     );
-
 
     fresh_perl_is(
         "$testblocks CHECK { exit 1; }",

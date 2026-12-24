@@ -289,48 +289,15 @@ Too many arguments for undef operator at - line 11, near "2)"
 Constant(q) unknown at - line 12, near ""a""
 - has too many errors.
 ########
-# NAME Bad name after ' (with other helpful messages)
-sub has{}
-has erdef => (
-    isa => 'Int',
-    is => 'ro,
-    default => sub { 1 }
-);
-
-has cxxc => (
-    isa => 'Int',
-    is => 'ro',
-    default => sub { 1 }
-);
-EXPECT
-Bareword found where operator expected at - line 9, near "isa => 'Int"
-  (Might be a runaway multi-line '' string starting on line 4)
-	(Do you need to predeclare isa?)
-Bad name after Int' at - line 9.
-########
-# NAME Bad name after :: (with other helpful messages)
-sub has{}
-has erdef => (
-    isa => 'Int',
-    is => "ro,
-    default => sub { 1 }
-);
-
-has cxxc => (
-    isa => "Foo::$subpackage",
-    is => 'ro',
-    default => sub { 1 }
-);
-EXPECT
-Bareword found where operator expected at - line 9, near "isa => "Foo"
-  (Might be a runaway multi-line "" string starting on line 4)
-	(Do you need to predeclare isa?)
-Bad name after Foo:: at - line 9.
-########
 # NAME Unterminated delimiter for here document
 <<"foo
 EXPECT
 Unterminated delimiter for here document at - line 1.
+########
+# NAME BEGIN <> [perl #125341]
+BEGIN <>
+EXPECT
+Illegal declaration of subroutine main::BEGIN at - line 1.
 ########
 # NAME my (our $x) errors
 my (our $x);
@@ -377,23 +344,6 @@ EXPECT
 Can't redeclare "state" in "state" at - line 2, near ", state"
 Execution of - aborted due to compilation errors.
 ########
-# NAME BEGIN <> [perl #125341]
-BEGIN <>
-EXPECT
-Illegal declaration of subroutine BEGIN at - line 1.
-########
-# NAME multiple conflict markers
-<<<<<<< yours:sample.txt
-my $some_code;
-=======
-my $some_other_code;
->>>>>>> theirs:sample.txt
-EXPECT
-Version control conflict marker at - line 1, near "<<<<<<<"
-Version control conflict marker at - line 3, near "======="
-Version control conflict marker at - line 5, near ">>>>>>>"
-Execution of - aborted due to compilation errors.
-########
 # NAME (Might be a runaway multi-line...) with Latin-1 delimiters in utf8
 BEGIN { binmode STDERR, ':utf8' }
 use utf8;
@@ -414,11 +364,43 @@ syntax error at - line 4, near "ϡ time"
   (Might be a runaway multi-line ϡϡ string starting on line 3)
 Execution of - aborted due to compilation errors.
 ########
+# NAME multiple conflict markers
+<<<<<<< yours:sample.txt
+my $some_code;
+=======
+my $some_other_code;
+>>>>>>> theirs:sample.txt
+EXPECT
+Version control conflict marker at - line 1, near "<<<<<<<"
+Version control conflict marker at - line 3, near "======="
+Version control conflict marker at - line 5, near ">>>>>>>"
+Execution of - aborted due to compilation errors.
+########
+# NAME  Non-grapheme delimiters
+BEGIN{
+    if (ord('A') == 193) {
+        print "SKIPPED\n# ebcdic platforms generates different Malformed UTF-8 warnings.";
+        exit 0;
+    }
+}
+use utf8;
+my $a = qr ̂foobar̂;
+EXPECT
+Use of unassigned code point or non-standalone grapheme for a delimiter is not allowed at - line 8, near "= "
+Use of unassigned code point or non-standalone grapheme for a delimiter is not allowed at - line 8, near "= "
+Execution of - aborted due to compilation errors.
+########
 # NAME tr/// handling of mis-formatted \o characters
 # may only fail with ASAN
 tr/\o-0//;
 EXPECT
 Missing braces on \o{} at - line 2, within string
+Execution of - aborted due to compilation errors.
+########
+# NAME  [perl #129036] Assertion failure
+BEGIN{$0="";$^H=hex join""=>A00000}p?
+EXPECT
+syntax error at - line 1, at EOF
 Execution of - aborted due to compilation errors.
 ########
 # NAME bare <<
@@ -449,12 +431,10 @@ syntax error at - line 1, near "1e"
 Execution of - aborted due to compilation errors.
 ########
 # NAME signature with non-"=" assignop #131777
-use feature 'signatures';
-no warnings 'experimental::signatures';
 sub foo ($a += 1)
 EXPECT
-Illegal operator following parameter in a subroutine signature at - line 3, near "($a += 1"
-syntax error at - line 3, near "($a += 1"
+syntax error at - line 1.
+syntax error at - line 1, near "$a +"
 Execution of - aborted due to compilation errors.
 ########
 # NAME tr/// range with empty \N{} at the start
@@ -487,12 +467,6 @@ dump;
 CORE::dump;
 EXPECT
 dump() must be written as CORE::dump() as of Perl 5.30 at - line 2.
-########
-# NAME check Prototype not terminated includes line number (133524)
-sub t1 {}
-sub t2 (}
-EXPECT
-Prototype not terminated at - line 2.
 ########
 # NAME [perl #132158] format with syntax errors
 format=

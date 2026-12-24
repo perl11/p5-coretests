@@ -1,21 +1,20 @@
 #!./perl
 
 # A place to put some simple leak tests. Uses XS::APItest to make
-# PL_sv_count available, allowing us to run a bit of code multiple times and
+# sv_count available, allowing us to run a bit of code multiple times and
 # see if the count increases.
 
 BEGIN {
     chdir 't' if -d 't';
     unshift @INC, '../lib';
     require './test.pl';
-
+    
     eval { require XS::APItest; XS::APItest->import('sv_count'); 1 }
-	or skip_all("XS::APItest not available");
+        or skip_all("XS::APItest not available");
 }
 
+plan tests => 158;
 use Config;
-
-plan tests => 150;
 
 # run some code N times. If the number of SVs at the end of loop N is
 # greater than (N-1)*delta at the end of loop 1, we've got a leak
@@ -85,6 +84,12 @@ leak(2, 0, sub { defined *{"-"} }, 'defined *{"-"}');
 sub def_bang { defined *{"!"}; delete $::{"!"} }
 def_bang;
 leak(2, 0, \&def_bang,'defined *{"!"} vivifying GV');
+
+# anonymising a named CV outliving its GV [cperl #465]
+my $anon_cv;
+leak(2, 0, sub { eval q{sub Anon_CV::m { 1 }}; $anon_cv = \&{"Anon_CV::m"};
+                 delete $Anon_CV::{m} },
+     "anonymise_cv_maybe");
 leak(2, 0, sub { defined *{"["}; delete $::{"["} },
     'defined *{"["} vivifying GV');
 sub def_neg { defined *{"-"}; delete $::{"-"} }
@@ -306,11 +311,24 @@ leak(2,0,sub { !$^V }, '[perl #109762] version object in boolean context');
 eleak(2, 0, q{ my $x = "x"; "abc" =~ /$x/ for 1..5 }, '#114356');
 
 eleak(2, 0, 'sub', '"sub" with nothing following');
-eleak(2, 0, '+sub:a{}', 'anon subs with invalid attributes');
+eleak(2, 1, '+sub:a{}', 'anon subs with invalid attributes');
 eleak(2, 0, 'no warnings; sub a{1 1}', 'sub with syntax error');
 eleak(2, 0, 'no warnings; sub {1 1}', 'anon sub with syntax error');
 eleak(2, 0, 'no warnings; use feature ":all"; my sub a{1 1}',
-     'my sub with syntax error');
+            'my sub with syntax error');
+{
+  local $::TODO = 'compile-time attrs leaks [cperl #372]';
+  eleak(2, 0, '+sub:a{}', 'anon subs with invalid attributes');
+  eleak(2, 0, 'extern sub labs ();', 'extern sub');
+  eleak(2, 0, 'sub labs () :native("c");', 'sub :native("c")');
+  eleak(2, 0, 'sub ffiabs () :native :symbol("labs");', 'extern sub :symbol("name")');
+}
+if ($Config{useffi}) {
+  leak(2, 0, sub { extern sub labs (int $i) :int; my $i = labs(-1) },
+       'extern sub run-time');
+} else {
+  ok(1, "skip no useffi");
+}
 
 # Reification (or lack thereof)
 leak(2, 0, sub { sub { local $_[0]; shift }->(1) },
@@ -563,6 +581,26 @@ EOF
     ::leak(5, 0, \&f, q{goto shouldn't leak @_});
 }
 
+# check that OP_SIGNATURE doesn't leak
+
+eleak(1, 0, <<'EOF', 'OP_SIGNATURE');
+#use feature 'signatures';
+#no warnings 'experimental::signatures';
+sub Foo::f1 ($a, $b = undef, $c = 0, $d = 1, $e = -2, $f = "boo",
+     $g = $Foo::bar1, $h = $g + 1) {
+}
+delete $::{'Foo::'};
+EOF
+
+# check that OP_SIGNATURE with syntax error doesn't leak
+
+eleak(1, 0, <<'EOF', 'OP_SIGNATURE err');
+#use feature 'signatures';
+#no warnings 'experimental::signatures';
+sub Foo::f1 ($a, $b = undef, $c = 0, $d = 1, $e = -2, $f = "boo",
+     $g = $Foo::bar2, $h = $g + 1, BAD) {}
+EOF
+
 # [perl #128313] POSIX warnings shouldn't leak
 {
     no warnings 'experimental';
@@ -614,12 +652,8 @@ EOF
 leak 2,0,\&XS::APItest::PerlIO_stderr,'T_INOUT in default typemap';
 leak 2,0,\&XS::APItest::PerlIO_stdin, 'T_IN in default typemap';
 leak 2,0,\&XS::APItest::PerlIO_stdout,'T_OUT in default typemap';
-SKIP: {
- skip "for now; crashes";
- leak 2,1,sub{XS::APItest::PerlIO_exportFILE(*STDIN,"");0},
+leak 2,0,sub{XS::APItest::PerlIO_exportFILE(*STDIN,"");0},
                                       'T_STDIO in default typemap';
-}
-
 {
     my %rh= ( qr/^foo/ => 1);
     sub Regex_Key_Leak { my ($r)= keys %rh; "foo"=~$r; }

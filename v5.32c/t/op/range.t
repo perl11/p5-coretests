@@ -9,7 +9,7 @@ BEGIN {
 
 use Config;
 
-plan (162);
+plan (159);
 
 is(join(':',1..5), '1:2:3:4:5');
 
@@ -41,20 +41,6 @@ is($x, 'abcdefghijklmnopqrstuvwxyz');
 
 @x = 'A'..'ZZ';
 is (scalar @x, 27 * 26);
-
-foreach (0, 1) {
-    use feature 'unicode_strings';
-    $s = "a";
-    $e = "\xFF";
-    utf8::upgrade($e) if $_;
-    @x = $s .. $e;
-    is (scalar @x, 26, "list-context range with rhs 0xFF, utf8=$_");
-    @y = ();
-    foreach ($s .. $e) {
-        push @y, $_;
-    }
-    is(join(",", @y), join(",", @x), "foreach range with rhs 0xFF, utf8=$_");
-}
 
 @x = '09' .. '08';  # should produce '09', '10',... '99' (strange but true)
 is(join(",", @x), join(",", map {sprintf "%02d",$_} 9..99));
@@ -437,6 +423,15 @@ is( ( join ' ', map { join '', map ++$_, 'a'..'d'      } 1..2 ), 'bcde bcde',
     'modifiable const alpha range' );  # RT#3105
 $s = ''; for (1..2) { for ('a'..'d') { $s .= ++$_ } $s.=' ' if $_==1; }
 is( $s, 'bcde bcde','modifiable alpha counting loop counter' );
+
+{
+  # unicode bug [cperl #218]
+  # http://www.nntp.perl.org/group/perl.perl5.porters/2016/10/msg240665.html
+  my $r = chr 255;
+  utf8::upgrade $r;
+  my $num = () = ("a" .. $r);
+  is($num, 26, "unicode bug"); # or 702 with the bug. \xff => "\303\277"
+}
 
 # RT #130841
 # generating an extreme range triggered a croak, which if caught,

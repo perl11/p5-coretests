@@ -10,9 +10,9 @@ BEGIN {
     skip_all_without_unicode_tables();
 }
 
-plan (tests => 58);
+plan (tests => 57);
 
-use utf8;
+use utf8 qw( Han Cyrillic Katakana );
 use open qw( :utf8 :std );
 
 is *tèst, "*main::tèst", "sanity check.";
@@ -93,7 +93,7 @@ is grep({ $_ eq "\345\216\237" } keys %::), 0;
 
 #These should probably go elsewhere.
 eval q{ sub wròng1 (_$); wròng1(1,2) };
-like( $@, qr/Malformed prototype for main::wròng1/, 'Malformed prototype croak is clean.' );
+like( $@, qr/Malformed prototype for wròng1/, 'Malformed prototype croak is clean.' );
 
 eval q{ sub ча::ики ($__); ча::ики(1,2) };
 like( $@, qr/Malformed prototype for ча::ики/ );
@@ -187,8 +187,8 @@ is ${"main::\345\225\217"}, undef, "..and using the encoded form doesn't";
 # tests for "Bad name"
 eval q{ Ｆｏｏ::$bar };
 like( $@, qr/Bad name after Ｆｏｏ::/, 'Bad name after Ｆｏｏ::' );
-eval q{ Ｆｏｏ''bar };
-like( $@, qr/Bad name after Ｆｏｏ'/, 'Bad name after Ｆｏｏ\'' );
+#eval q{ Ｆｏｏ''bar }; # now a syntax error
+#like( $@, qr/Bad name after Ｆｏｏ'/, 'Bad name after Ｆｏｏ\'' );
 
 {
     no warnings 'utf8';

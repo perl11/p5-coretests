@@ -9,8 +9,9 @@ BEGIN {
 use strict;
 use warnings;
 no warnings 'experimental::smartmatch';
+use Config ();
 
-plan tests => 197;
+plan tests => 209;
 
 # The behaviour of the feature pragma should be tested by lib/feature.t
 # using the tests in t/lib/feature/*. This file tests the behaviour of
@@ -54,6 +55,15 @@ given(my $x = "foo") {
 $_ = "outside";
 given("inside") { check_outside1() }
 sub check_outside1 { is($_, "inside", "\$_ is not lexically scoped") }
+
+{
+    #no warnings 'experimental::lexical_topic';
+    my $_ = "outside";
+    given("inside") { check_outside2() }
+    sub check_outside2 {
+	is($_, "outside", "\$_ lexically scoped (lexical \$_)")
+    }
+}
 
 # Basic string/numeric comparisons and control flow
 
@@ -388,6 +398,23 @@ sub check_outside1 { is($_, "inside", "\$_ is not lexically scoped") }
     is($ok, "twenty", $test);
 }
 
+# Make sure it still works with a lexical $_:
+{
+    #no warnings 'experimental::lexical_topic';
+    my $_;
+    my $test = "explicit comparison with lexical \$_";
+    my $twenty_five = 25;
+    my $ok;
+    given($twenty_five) {
+	when ($_ ge "40") { $ok = "forty" }
+	when ($_ ge "30") { $ok = "thirty" }
+	when ($_ ge "20") { $ok = "twenty" }
+	when ($_ ge "10") { $ok = "ten" }
+	default           { $ok = "default" }
+    }
+    is($ok, "twenty", $test);
+}
+
 # Optimized-away comparisons
 {
     my $ok;
@@ -666,6 +693,62 @@ my $f = tie my $v, "FetchCounter";
 	}
 	when (1) {
 	    is($first, 1, "Explicit \$_: first");
+	    $first = 0;
+	    # Implicit break is okay
+	}
+    }
+}
+
+{
+    my $first = 1;
+    #no warnings 'experimental::lexical_topic';
+    my $_;
+    for (1, "two") {
+	when ("two") {
+	    is($first, 0, "Implicitly lexical loop: second");
+	    eval {break};
+	    like($@, qr/^Can't "break" in a loop topicalizer/,
+	    	q{Can't "break" in a loop topicalizer});
+	}
+	when (1) {
+	    is($first, 1, "Implicitly lexical loop: first");
+	    $first = 0;
+	    # Implicit break is okay
+	}
+    }
+}
+
+{
+    my $first = 1;
+    #no warnings 'experimental::lexical_topic';
+    my $_;
+    for $_ (1, "two") {
+	when ("two") {
+	    is($first, 0, "Implicitly lexical, explicit \$_: second");
+	    eval {break};
+	    like($@, qr/^Can't "break" in a loop topicalizer/,
+	    	q{Can't "break" in a loop topicalizer});
+	}
+	when (1) {
+	    is($first, 1, "Implicitly lexical, explicit \$_: first");
+	    $first = 0;
+	    # Implicit break is okay
+	}
+    }
+}
+
+{
+    my $first = 1;
+    #no warnings 'experimental::lexical_topic';
+    for my $_ (1, "two") {
+	when ("two") {
+	    is($first, 0, "Lexical loop: second");
+	    eval {break};
+	    like($@, qr/^Can't "break" in a loop topicalizer/,
+	    	q{Can't "break" in a loop topicalizer});
+	}
+	when (1) {
+	    is($first, 1, "Lexical loop: first");
 	    $first = 0;
 	    # Implicit break is okay
 	}
@@ -1288,6 +1371,15 @@ unreified_check(undef,"");
 # RT #94682:
 # must ensure $_ is initialised and cleared at start/end of given block
 
+sub f1 {
+  #no warnings 'experimental::lexical_topic';
+  my $_;
+  given(3) {
+    return sub { $_ } # close over lexical $_
+  }
+}
+is(f1()->(), 3, 'closed over $_');
+
 {
     package RT94682;
 
@@ -1295,8 +1387,9 @@ unreified_check(undef,"");
     sub DESTROY { $d++ };
 
     sub f2 {
-	local $_ = 5;
+	my $_ = 5;
 	given(bless [7]) {
+            local $::TODO = '';
 	    ::is($_->[0], 7, "is [7]");
 	}
 	::is($_, 5, "is 5");
@@ -1352,10 +1445,10 @@ given("xyz") {
     no warnings "void";
     my @a = (qw(a b c), do { when(/abc/) { qw(x y) } }, qw(d e f));
     is join(",", map { $_ // "u" } @a), "a,b,c,d,e,f",
-	"list value of false when";
+      "list value of false when";
     @a = (qw(a b c), scalar do { when(/abc/) { qw(x y) } }, qw(d e f));
     is join(",", map { $_ // "u" } @a), "a,b,c,u,d,e,f",
-	"scalar value of false when";
+      "scalar value of false when";
 }
 
 # RT #133368

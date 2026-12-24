@@ -74,7 +74,7 @@ sub test_proto {
 
     if (!@_) { return }
 
-    $tests += 3;
+    $tests += 6;
 
     my($in,$out) = @_; # for testing implied $_
 
@@ -84,8 +84,36 @@ sub test_proto {
     is &{"CORE::$o"}($in), $out, "&$o";
     lis [&{"CORE::$o"}($in)], [$out], "&$o in list context";
 
-    $_ = $in;
+    my $_ = $in;
     is &{"CORE::$o"}(), $out, "&$o with no args";
+
+    # Since there is special code to deal with lexical $_, make sure it
+    # works in all cases.
+    undef $_;
+    {
+      no warnings 'experimental::lexical_topic';
+      my $_ = $in;
+      is &{"CORE::$o"}(), $out, "&$o with no args uses lexical \$_";
+    }
+    # Make sure we get the right pad under recursion
+    my $r;
+    $r = sub {
+      if($_[0]) {
+        no warnings 'experimental::lexical_topic';
+        my $_ = $in;
+        is &{"CORE::$o"}(), $out,
+           "&$o with no args uses the right lexical \$_ under recursion";
+      }
+      else {
+        &$r(1)
+      }
+    };
+    &$r(0);
+    no warnings 'experimental::lexical_topic';
+    my $_ = $in;
+    eval {
+       is "CORE::$o"->(), $out, "&$o with the right lexical \$_ in an eval"
+    };   
   }
   elsif ($p =~ '^;([$*]+)\z') { # ;$ ;* ;$$ etc.
     my $maxargs = length $1;
@@ -599,7 +627,8 @@ ok ! $CORE::{glob}, '*CORE::glob not autovivified yet'; $tests ++;
   local *CORE::GLOBAL::glob = sub {};
   test_proto 'glob';
 }
-$_ = "t/*.t";
+# TODO: restore $_ code which throws now Modification of a read-only value attempted at t/op/coreamp.t line 554
+my $_ = "t/*.t";
 @_ = &myglob($_);
 is join($", &myglob()), "@_", '&glob without arguments';
 is join($", &myglob("t/*.t")), "@_", '&glob with an arg';
@@ -639,7 +668,7 @@ SKIP: {
 
   my %h = 1..2;
   &mykeys(\%h) = 1024;
-  like Hash::Util::bucket_ratio(%h), qr!/(?:1024|2048)\z!, '&mykeys = changed number of buckets allocated';
+  like Hash::Util::bucket_ratio(%h), qr|/1024\z|, '&mykeys = changed number of buckets allocated';
   eval { (&mykeys(\%h)) = 1025; };
   like $@, qr/^Can't modify keys in list assignment at /;
 }
@@ -1162,9 +1191,10 @@ like $@, qr'^Undefined format "STDOUT" called',
     AUTOLOAD BEGIN CHECK CORE DESTROY END INIT UNITCHECK
     __DATA__ __END__
     and cmp default do dump else elsif eq eval for foreach format ge given goto
-    grep gt if isa last le local lt m map my ne next no or our package print
-    printf q qq qr qw qx redo require return s say sort state sub tr unless
-    until use when while x xor y
+    grep gt if isa last le local lt m map my ne next no or our package print printf
+    q qq qr qw qx redo require return s say sort state sub tr unless until use
+    when while x xor y
+    class extern has macro method multi quasi role
   );
   open my $kh, $keywords_file
     or die "$0 cannot open $keywords_file: $!";
@@ -1199,7 +1229,8 @@ like $@, qr'^Undefined format "STDOUT" called',
   my $warnings;
   local $SIG{__WARN__} = sub { ++$warnings };
 
-  local $_ = 'Phoo';
+  no warnings 'experimental::lexical_topic';
+  my $_ = 'Phoo';
   ok &mymkdir(), '&mkdir';
   like <*>, qr/^phoo(.DIR)?\z/i, 'mkdir works with implicit $_';
 

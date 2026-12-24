@@ -21,6 +21,7 @@ use strict;
 print "1..215\n";
 
 my $i = 1;
+my $x;
 
 sub testing (&$) {
     my $p = prototype(shift);
@@ -486,12 +487,12 @@ print "not " unless $@ =~ /^Not enough/;
 print "ok ", $i++, "\n";
 
 sub X::foo3;
-*X::foo3 = sub {'ok'};
+*X::foo3 = sub {'ok'}; # now inlined with cperl
 print "# $@not " unless eval {X->foo3} eq 'ok';
 print "ok ", $i++, "\n";
 
 sub X::foo4 ($);
-*X::foo4 = sub ($) {'ok'};
+*X::foo4 = sub ($) {'ok'}; # now inlined with cperl
 print "not " unless X->foo4 eq 'ok';
 print "ok ", $i++, "\n";
 
@@ -688,25 +689,25 @@ for my $p ( "", qw{ () ($) ($@) ($%) ($;$) (&) (&\@) (&@) (%) (\%) (\@) } ) {
     print "not " unless myref(*myglob)  =~ /^GLOB\(/;
     print "ok ", $i++, "\n";
 
-    eval q/sub multi1 (\[%@]) { 1 } multi1 $myvar;/;
+    eval q/sub multi1 (\[%@]) { $x } multi1 $myvar;/;
     print "not "
-	unless $@ =~ /Type of arg 1 to main::multi1 must be one of \[%\@\] /;
+	unless $@ =~ /Type of arg 1 to multi1 must be one of \[%\@\] /;
+    print "ok ", $i++, " - Type of arg 1 to multi1\n";
+    eval q/sub multi2 (\[$*&]) { $x } multi2 @myarray;/;
+    print "not "
+	unless $@ =~ /Type of arg 1 to multi2 must be one of \[\$\*&\] /;
+    print "ok ", $i++, " - Type of arg 1 to multi2\n";
+    eval q/sub multi3 (\[$@]) { $x } multi3 %myhash;/;
+    print "not "
+	unless $@ =~ /Type of arg 1 to multi3 must be one of \[\$\@\] /;
     print "ok ", $i++, "\n";
-    eval q/sub multi2 (\[$*&]) { 1 } multi2 @myarray;/;
+    eval q/sub multi4 ($\[%]) { $x } multi4 1, &mysub;/;
     print "not "
-	unless $@ =~ /Type of arg 1 to main::multi2 must be one of \[\$\*&\] /;
+	unless $@ =~ /Type of arg 2 to multi4 must be one of \[%\] /;
     print "ok ", $i++, "\n";
-    eval q/sub multi3 (\[$@]) { 1 } multi3 %myhash;/;
+    eval q/sub multi5 (\[$@]$) { $x } multi5 *myglob;/;
     print "not "
-	unless $@ =~ /Type of arg 1 to main::multi3 must be one of \[\$\@\] /;
-    print "ok ", $i++, "\n";
-    eval q/sub multi4 ($\[%]) { 1 } multi4 1, &mysub;/;
-    print "not "
-	unless $@ =~ /Type of arg 2 to main::multi4 must be one of \[%\] /;
-    print "ok ", $i++, "\n";
-    eval q/sub multi5 (\[$@]$) { 1 } multi5 *myglob;/;
-    print "not "
-	unless $@ =~ /Type of arg 1 to main::multi5 must be one of \[\$\@\] /
+	unless $@ =~ /Type of arg 1 to multi5 must be one of \[\$\@\] /
 	    && $@ =~ /Not enough arguments/;
     print "ok ", $i++, "\n";
 }
@@ -717,54 +718,63 @@ for my $p ( "", qw{ () ($) ($@) ($%) ($;$) (&) (&\@) (&@) (%) (\%) (\@) } ) {
   my $warn = "";
   local $SIG{__WARN__} = sub { $warn .= join("",@_) };
   
-  eval 'sub badproto (@bar) { 1; }';
+  eval 'sub badproto (@bar) :prototype(@bar) { 1; }';
   print "not " unless $warn =~ /Illegal character in prototype for main::badproto : \@bar/;
   print "ok ", $i++, " checking badproto - (\@bar)\n";
 
-  eval 'sub badproto2 (bar) { 1; }';
+  $warn = "";
+  eval 'sub badproto2 () :prototype(bar) { 1; }';
   print "not " unless $warn =~ /Illegal character in prototype for main::badproto2 : bar/;
   print "ok ", $i++, " checking badproto2 - (bar)\n";
   
-  eval 'sub badproto3 (&$bar$@) { 1; }';
+  $warn = "";
+  eval 'sub badproto3 () :prototype(&$bar$@) { 1; }';
   print "not " unless $warn =~ /Illegal character in prototype for main::badproto3 : &\$bar\$\@/;
   print "ok ", $i++, " checking badproto3 - (&\$bar\$\@)\n";
   
-  eval 'sub badproto4 (@ $b ar) { 1; }';
+  $warn = "";
+  eval 'sub badproto4 () :prototype(@ $b ar) { 1; }';
   # This one emits two warnings
   print "not " unless $warn =~ /Illegal character in prototype for main::badproto4 : \@ \$b ar/;
   print "ok ", $i++, " checking badproto4 - (\@ \$b ar) - illegal character\n";
   print "not " unless $warn =~ /Prototype after '\@' for main::badproto4 : \@ \$b ar/;
   print "ok ", $i++, " checking badproto4 - (\@ \$b ar) - prototype after '\@'\n";
 
-  eval 'sub badproto5 ($_$) { 1; }';
+  $warn = "";
+  eval 'sub badproto5 () :prototype($_$) { 1; }';
   print "not " unless $warn =~ /Illegal character after '_' in prototype for main::badproto5 : \$_\$/;
   print "ok ", $i++, " checking badproto5 - (\$_\$) - illegal character after '_'\n";
-  print "not " if $warn =~ /Illegal character in prototype for main::badproto5 : \$_\$/;
+  print "not " if $warn =~ /Illegal character in prototype for badproto5 : \$_\$/;
   print "ok ", $i++, " checking badproto5 - (\$_\$) - but not just illegal character\n";
 
-  eval 'sub badproto6 (bar_) { 1; }';
+  $warn = "";
+  eval 'sub badproto6 () :prototype(bar_) { 1; }';
   print "not " unless $warn =~ /Illegal character in prototype for main::badproto6 : bar_/;
   print "ok ", $i++, " checking badproto6 - (bar_) - illegal character\n";
   print "not " if $warn =~ /Illegal character after '_' in prototype for main::badproto6 : bar_/;
   print "ok ", $i++, " checking badproto6 - (bar_) - shouldn't add \"after '_'\"\n";
 
-  eval 'sub badproto7 (_;bar) { 1; }';
+  $warn = "";
+  eval 'sub badproto7 () :prototype(_;bar) { 1; }';
   print "not " unless $warn =~ /Illegal character in prototype for main::badproto7 : _;bar/;
   print "ok ", $i++, " checking badproto7 - (_;bar) - illegal character\n";
-  print "not " if $warn =~ /Illegal character after '_' in prototype for main::badproto7 : _;bar/;
+  print "not " if $warn =~ /Illegal character after '_' in prototype for badproto7 : _;bar/;
   print "ok ", $i++, " checking badproto7 - (_;bar) - shouldn't add \"after '_'\"\n";
 
-  eval 'sub badproto8 (_b) { 1; }';
-  print "not " unless $warn =~ /Illegal character after '_' in prototype for main::badproto8 : _b/;
-  print "ok ", $i++, " checking badproto8 - (_b) - illegal character after '_'\n";
-  print "not " unless $warn =~ /Illegal character in prototype for main::badproto8 : _b/;
-  print "ok ", $i++, " checking badproto8 - (_b) - just illegal character\n";
+  $warn = "";
+  eval 'sub badproto8 () :prototype(_*) { 1; }';
+  print "not " unless $warn =~ /Illegal character after '_' in prototype for main::badproto8 : _\*/;
+  print "ok ", $i++, " checking badproto8\n";
+  print "not " unless $warn =~ /Prototype '' overridden by attribute/;
+  print "ok ", $i++, " checking badproto8 - (_b)\n";
 
-  eval 'sub badproto9 ([) { 1; }';
+  $warn = "";
+  eval 'sub badproto9 () :prototype([) { 1; }';
   print "not " unless $warn =~ /Missing '\]' in prototype for main::badproto9 : \[/;
   print "ok ", $i++, " checking for matching bracket\n";
 
-  eval 'sub badproto10 ([_]) { 1; }';
+  $warn = "";
+  eval 'sub badproto10 () :prototype([_]) { 1; }';
   print "not " if $warn =~ /Missing '\]' in prototype for main::badproto10 : \[/;
   print "ok ", $i++, " checking badproto10 - ([_]) - shouldn't trigger matching bracket\n";
   print "not " unless $warn =~ /Illegal character after '_' in prototype for main::badproto10 : \[_\]/;
@@ -772,7 +782,7 @@ for my $p ( "", qw{ () ($) ($@) ($%) ($;$) (&) (&\@) (&@) (%) (\%) (\@) } ) {
 }
 
 # make sure whitespace in prototypes works
-eval "sub good (\$\t\$\n\$) { 1; }";
+eval "sub good () :prototype(\$\t\$\n\$) { 1; }";
 print "not " if $@;
 print "ok ", $i++, "\n";
 # [perl #118629]
@@ -786,7 +796,7 @@ print "ok ", $i++, "\n";
 }
 
 # Ought to fail, doesn't in 5.8.1.
-eval 'sub bug (\[%@]) {  } my $array = [0 .. 1]; bug %$array;';
+eval 'sub bug () :prototype(\[%@]) {  } my $array = [0 .. 1]; bug %$array;';
 print "not " unless $@ =~ /Not a HASH reference/;
 print "ok ", $i++, "\n";
 

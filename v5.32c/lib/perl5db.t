@@ -32,6 +32,7 @@ BEGIN {
 }
 
 my $rc_filename = '.perldb';
+rename $rc_filename, $rc_filename.".orig" if -f $rc_filename;
 
 sub rc {
     open my $rc_fh, '>', $rc_filename
@@ -115,6 +116,40 @@ EOF
     my $output = runperl( switches => [ '-d' ], prog => 'print qq{success\n}' );
     is( $?, 0, '[perl #41461] frame=2 noTTY does not crash debugger, exit == 0' );
     is( $output, "success\n" , '[perl #41461] code is run' );
+}
+# [cperl #360] XSLoader::load without the .so next to the .pm, via
+# bootstrap_inherit, returning the mortal results of DB::sub
+SKIP: {
+    skip_without_dynamic_extension('XS::APItest', 1);
+    local $ENV{PERLDB_OPTS} = "ReadLine=0 NonStop=1";
+    my $output = runperl(switches => [ '-d' ], stderr => 1,
+        prog => 'require XSLoader; XSLoader::load(q{XS::APItest}); print qq{ok\n}');
+    is($output, "ok\n", '[cperl #360] XSLoader::load via bootstrap_inherit');
+}
+# [cperl #360] A CV in @_ called with &{+shift}, as Coro does
+SKIP: {
+    skip_without_dynamic_extension('XS::APItest', 1);
+    local $ENV{PERLDB_OPTS} = "ReadLine=0 NonStop=1";
+    my $output = runperl(switches => [ '-d', '-MXS::APItest' ], stderr => 1,
+        prog => 'sub run { &{+shift} } sub t { print qq{ok @_\n} } '
+              . 'XS::APItest::call_with_referent(\&run, \&t, 1)');
+    is($output, "ok 1\n", '[cperl #360] CV through a block exit');
+}
+# [cperl #360] A signature call does not change shift in the caller
+{
+    local $ENV{PERLDB_OPTS} = "ReadLine=0 NonStop=1";
+    my $output = runperl(switches => [ '-d', '-w' ], stderr => 1,
+        args => [ 'foo' ],
+        prog => 'sub sig ($x) { $x } my $lv = sig(1); sub lv { $lv } '
+              . 'print shift(), lv(), qq{\n}');
+    is($output, "foo1\n", '[cperl #360] shift @ARGV after a signature call');
+}
+# [cperl #360] DB::sub does not clear $@, which may be aliased in @_
+{
+    local $ENV{PERLDB_OPTS} = "ReadLine=0 NonStop=1";
+    my $output = runperl(switches => [ '-d' ], stderr => 1,
+        prog => 'sub f { print qq{[$_[0]]} } eval { die qq{x\n} }; f($@)');
+    is($output, "[x\n]", '[cperl #360] DB::sub keeps $@');
 }
 
 package DebugWrap;
@@ -673,7 +708,7 @@ sub _calc_trace_wrapper
     );
 
     $wrapper->contents_like(qr/
-        ^main::\([^\)]*\bdisable-breakpoints-1:2\):\n
+        ^(main::)?\([^\)]*\bdisable-breakpoints-1:2\):\n
         2:\s+my\ \$x\ =\ "One";\n
         /msx,
         "Prompt should display the first line of code.");
@@ -762,8 +797,8 @@ sub _calc_trace_wrapper
 
     $wrapper->contents_like(
         qr/
-        ^main::back\([^\)\n]*\bwith-subroutine:15\):[\ \t]*\n
-        ^15:\s*print\ "hello\ back\\n";
+        ^(main::)?back\([^\)\n]*\bwith-subroutine:12\):[\ \t]*\n
+        ^12:\s*print\ "hello\ back\\n";
         /msx,
         "Prompt should display the line of code inside a subroutine.");
 }
@@ -969,7 +1004,7 @@ sub _calc_trace_wrapper
 
     $wrapper->contents_like(
         qr/
-        ^main::foo\([^\)\n]*\brt-104168:9\):[\ \t]*\n
+        ^(main::)?foo\([^\)\n]*\brt-104168:9\):[\ \t]*\n
         ^9:\s*bar\(\);
         /msx,
         'Test for the s command.',
@@ -1065,7 +1100,7 @@ DebugWrap->new({
     );
 
     $wrapper->contents_like(
-        qr[Scalar/Util\.pm],
+        qr[Devel/Peek\.pm],
         'M (module list) works fine',
     );
 }
@@ -1228,7 +1263,7 @@ DebugWrap->new({
     );
 
     my $line_out = qr /
-        ^main::fact\([^\n]*?:7\):\n
+        ^(main::)?fact\([^\n]*?:7\):\n
         ^7:\s+my\ \$n\ =\ shift;\n
     /msx;
 
@@ -1434,9 +1469,8 @@ DebugWrap->new({
 
     $wrapper->contents_like(
         qr#
-        ^main::bar\n
-        main::baz\n
-        main::foo\n
+        ^bar\n
+        baz\n
         #msx,
         "S command - 1",
     );
@@ -1447,7 +1481,7 @@ DebugWrap->new({
         {
             cmds =>
             [
-                'S ^main::ba',
+                'S ^ba',
                 'q',
             ],
             prog =>  '../lib/perl5db/t/rt-104168',
@@ -1456,8 +1490,8 @@ DebugWrap->new({
 
     $wrapper->contents_like(
         qr#
-        ^main::bar\n
-        main::baz\n
+        ^bar\n
+        baz\n
         auto\(
         #msx,
         "S command with regex",
@@ -1469,7 +1503,7 @@ DebugWrap->new({
         {
             cmds =>
             [
-                'S !^main::ba',
+                'S !^ba',
                 'q',
             ],
             prog =>  '../lib/perl5db/t/rt-104168',
@@ -1478,14 +1512,14 @@ DebugWrap->new({
 
     $wrapper->contents_unlike(
         qr#
-        ^main::ba
+        ^ba
         #msx,
         "S command with negative regex",
     );
 
     $wrapper->contents_like(
         qr#
-        ^main::foo\n
+        ^foo\n
         #msx,
         "S command with negative regex - what it still matches",
     );
@@ -2225,12 +2259,10 @@ DebugWrap->new({
             prog => '../lib/perl5db/t/test-m-statement-1',
         }
     );
-
-    $wrapper->contents_like(qr#
-        ^'strict\.pm'\ =>\ '\d+\.\d+\ from
-        #msx,
-        "Test M",
-    );
+    my $from = $Config{usecperl}
+        ? qr#^'strict\.pm'\ =>\ '\d+\.\d+c\ from#msx
+        : qr#^'strict\.pm'\ =>\ '\d+\.\d+\ from#msx;
+    $wrapper->contents_like($from, "Test M");
 
 }
 
@@ -2281,12 +2313,11 @@ DebugWrap->new({
     $wrapper->output_like(qr#
         ^This\ program\ dies\.\ at\ \S+\ line\ 18\N*\.\n
         .*?
-        ^\s+main::baz\(\)\ called\ at\ \S+\ line\ 13\n
-        \s+main::bar\(\)\ called\ at\ \S+\ line\ 7\n
-        \s+main::foo\(\)\ called\ at\ \S+\ line\ 21\n
+        ^\s+(main::)?baz\(\)\ called\ at\ \S+\ line\ 13\n
+        \s+(main::)?bar\(\)\ called\ at\ \S+\ line\ 7\n
+        \s+(main::)?foo\(\)\ called\ at\ \S+\ line\ 21\n
         #msx,
-        'Test the o dieLevel option',
-    );
+        'Test the o dieLevel option');
 }
 
 # Test the warnLevel option
@@ -2306,12 +2337,11 @@ DebugWrap->new({
     $wrapper->contents_like(qr#
         ^This\ is\ not\ a\ warning\.\ at\ \S+\ line\ 18\N*\.\n
         .*?
-        ^\s+main::baz\(\)\ called\ at\ \S+\ line\ 13\n
-        \s+main::bar\(\)\ called\ at\ \S+\ line\ 25\n
-        \s+main::myfunc\(\)\ called\ at\ \S+\ line\ 28\n
+        ^\s+(main::)?baz\(\)\ called\ at\ \S+\ line\ 13\n
+        \s+(main::)?bar\(\)\ called\ at\ \S+\ line\ 25\n
+        \s+(main::)?myfunc\(\)\ called\ at\ \S+\ line\ 28\n
         #msx,
-        'Test the o warnLevel option',
-    );
+        'Test the o warnLevel option');
 }
 
 # Test the t command
@@ -2329,9 +2359,9 @@ DebugWrap->new({
     );
 
     $wrapper->contents_like(qr/
-        ^main::\([^:]+:15\):\n
+        ^(main::)?\([^:]+:15\):\n
         15:\s+\$dummy\+\+;\n
-        main::\([^:]+:17\):\n
+        (main::)?\([^:]+:17\):\n
         17:\s+\$x\ =\ "FourthVal";\n
         /msx,
         'Test the t command (without a number.)',
@@ -2353,9 +2383,9 @@ DebugWrap->new({
     );
 
     $wrapper->contents_like(qr/
-        ^main::\([^:]+:15\):\n
+        ^(main::)?\([^:]+:15\):\n
         15:\s+\$dummy\+\+;\n
-        main::\([^:]+:17\):\n
+        (main::)?\([^:]+:17\):\n
         17:\s+\$x\ =\ "FourthVal";\n
         /msx,
         'Test the o AutoTrace command',
@@ -2380,13 +2410,13 @@ DebugWrap->new({
     );
 
     $wrapper->contents_like(qr/
-        ^main::\([^:]+:28\):\n
+        ^(main::)?\([^:]+:28\):\n
         28:\s+myfunc\(\);\n
         auto\(-\d+\)\s+DB<1>\s+t\n
         Trace\ =\ on\n
         auto\(-\d+\)\s+DB<1>\s+b\ 18\n
         auto\(-\d+\)\s+DB<2>\s+c\n
-        main::myfunc\([^:]+:25\):\n
+        (main::)?myfunc\([^:]+:25\):\n
         25:\s+bar\(\);\n
         /msx,
         'Test the t command with function calls.',
@@ -2411,13 +2441,13 @@ DebugWrap->new({
     );
 
     $wrapper->contents_like(qr/
-        ^main::\([^:]+:28\):\n
+        ^(main::)?\([^:]+:28\):\n
         28:\s+myfunc\(\);\n
         auto\(-\d+\)\s+DB<1>\s+o\ AutoTrace\n
         \s+AutoTrace\s+=\s+'1'\n
         auto\(-\d+\)\s+DB<2>\s+b\ 18\n
         auto\(-\d+\)\s+DB<3>\s+c\n
-        main::myfunc\([^:]+:25\):\n
+        (main::)?myfunc\([^:]+:25\):\n
         25:\s+bar\(\);\n
         /msx,
         'Test the o AutoTrace command with function calls.',
@@ -2488,7 +2518,7 @@ DebugWrap->new({
     );
 
     $wrapper->contents_like(
-        qr/scalar context return from main::return_scalar: 20024/,
+        qr/scalar context return from (main::)?return_scalar: 20024/,
         "Test o PrintRet=1",
     );
 }
@@ -2538,7 +2568,7 @@ DebugWrap->new({
     );
 
     $wrapper->contents_like(
-        qr/list context return from main::return_list:\n0\s*'Foo'\n1\s*'Bar'\n2\s*'Baz'\n/,
+        qr/list context return from (main::)?return_list:\n0\s*'Foo'\n1\s*'Bar'\n2\s*'Baz'\n/,
         "Test o PrintRet=1 in list context",
     );
 }
@@ -2588,7 +2618,7 @@ DebugWrap->new({
     );
 
     $wrapper->contents_like(
-        qr/void context return from main::return_void/,
+        qr/void context return from (main::)?return_void/,
         "Test o PrintRet=1 in void context",
     );
 }
@@ -2639,8 +2669,8 @@ DebugWrap->new({
 
     $wrapper->contents_like(
         qr/
-            in\s*\.=main::my_other_func\(3,\ 1200\)\ from.*?
-            out\s*\.=main::my_other_func\(3,\ 1200\)\ from
+            in\s*\.=(main::)?my_other_func\(3,\ 1200\)\ from.*?
+            out\s*\.=(main::)?my_other_func\(3,\ 1200\)\ from
         /msx,
         "Test o PrintRet=0 in void context",
     );
@@ -2663,7 +2693,7 @@ DebugWrap->new({
 
     $wrapper->contents_like(
         qr/
-	    (?:^main::fact.*return\ \$n\ \*\ fact\(\$n\ -\ 1\);.*)
+	    (?:^(main::)?fact.*return\ \$n\ \*\ fact\(\$n\ -\ 1\);.*)
         /msx,
         "Test t expr",
     );
@@ -2816,6 +2846,80 @@ SKIP:
 }
 
 {
+    # [cperl #158] missing signature op
+    my $wrapper = DebugWrap->new(
+        {
+            cmds =>
+            [
+                's',
+                'x $a',
+                'q',
+            ],
+            prog => '../lib/perl5db/t/test-sigs',
+            switches => [ '-d', ],
+            stderr => 1,
+        }
+    );
+
+    $wrapper->output_unlike(
+      qr/^Not enough arguments for subroutine .*/ms,
+      'Step into a signature [cperl #158]');
+    $wrapper->contents_like(
+      qr/^0\s+'ok'$/ms,
+      'Step into a signature, get arg');
+}
+
+# Try all basic sig<=>pp directions
+for my $f ('sig2sig', 'sig2pp', 'pp2sig') {
+    my $wrapper = DebugWrap->new(
+        {
+            cmds =>
+            [
+                's', 's', 'n',
+                'x $b',
+                'q',
+            ],
+            prog => '../lib/perl5db/t/test-'.$f,
+            switches => [ '-d', ],
+            stderr => 1,
+        }
+    );
+
+    $wrapper->contents_like(
+        qr{lib/perl5db/t/test-$f:\d\)}ms,
+        "Step into a tailcall $f");
+    $wrapper->contents_like(
+        qr/^0\s+'ok'$/ms,
+        "Step into a tailcall $f, get arg");
+}
+
+# [cperl #167] asserts with tailcalls, wrong pad depth.
+{
+    my $wrapper = DebugWrap->new(
+        {
+            cmds =>
+            [
+             's',
+             'x $b',
+             'n',
+             'c',
+             'q',
+            ],
+            prog => '../lib/perl5db/t/test-tailcall',
+            switches => [ '-d', ],
+            stderr => 1,
+        }
+    );
+
+    $wrapper->contents_like(
+        qr{lib/perl5db/t/test-tailcall:2}ms,
+        "Stepped into [cperl #167]");
+    $wrapper->output_unlike(
+        qr/^Not enough arguments for subroutine .*/ms,
+        "No error [cperl #167]");
+}
+
+{
     # perl 5 RT #120174 - 'p' command
     my $wrapper = DebugWrap->new(
         {
@@ -2963,4 +3067,5 @@ done_testing();
 
 END {
     1 while unlink ($rc_filename, $out_fn);
+    rename($rc_filename.".orig",$rc_filename) if -f $rc_filename.".orig";
 }

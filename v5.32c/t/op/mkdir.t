@@ -6,7 +6,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan tests => 17;
+plan tests => 22;
 
 unless (eval {
     require File::Path;
@@ -58,3 +58,13 @@ ok(-d);
 ok(rmdir);
 ok(!-d);
 $_ = 'lfrulb';
+
+{
+    no warnings 'experimental::lexical_topic';
+    my $_ = 'blurfl';
+    ok(mkdir);
+    ok(-d);
+    ok(-d 'blurfl');
+    ok(!-d 'lfrulb');
+    ok(rmdir);
+}

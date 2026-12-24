@@ -636,8 +636,8 @@ foreach my $op_info ([and => "&"], [or => "|"], [xor => "^"]) {
     local $@;
     eval '$_ = ~ "\x{100}";';
     like $@, qr /^Use of strings with code points over 0xFF as arguments (?#
-                 )to 1's complement \(~\) operator is not allowed/,
-         "Use of code points above 0xFF as argument to 1's complement " .
+                 )to string 1's complement \(~\) operator is not allowed/,
+         "Use of code points above 0xFF as argument to string 1's complement " .
          "(~) is not allowed";
 }
 

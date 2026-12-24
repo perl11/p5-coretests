@@ -16,6 +16,7 @@ BEGIN {
 	skip_all("could not load the POSIX module"); # running minitest?
     }
 }
+print "1..2\n";
 
 # reset the locale environment
 local @ENV{'LANG', (grep /^LC_/, keys %ENV)};
@@ -23,8 +24,11 @@ local @ENV{'LANG', (grep /^LC_/, keys %ENV)};
 SKIP: { # perl #127708
     my @locales = grep { $_ !~ / ^ C \b | POSIX /x } find_locales('LC_MESSAGES');
     skip("No valid locale to test with", 1) unless @locales;
+    # Fixed with [cperl #341]
+    # skip('darwin not-threadsafe uselocale', 1) if $^O eq 'darwin';
 
     local $ENV{LC_MESSAGES} = $locales[0];
+    #diag "LC_MESSAGES=$ENV{LC_MESSAGES}";
 
     # We're going to try with all possible error numbers on this platform
     my $error_count = keys(%!) + 1;
@@ -60,6 +64,7 @@ SKIP: {
 
     my @locales = find_locales( 'LC_NUMERIC' );
     skip("No LC_NUMERIC locales available", 1) unless @locales;
+    #skip('not yet thread-safe uselocale on darwin', 1) if $^O eq 'darwin';
 
     my $dot = "";
     my $comma = "";
@@ -115,5 +120,3 @@ SKIP: {
     1, {}, "Verify there were no failures with simultaneous running threads"
     );
 }
-
-done_testing();

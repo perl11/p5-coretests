@@ -17,7 +17,7 @@ BEGIN {
 
 use feature qw( fc );
 
-plan tests => 139 + 2 * (4 * 256) + 15;
+plan tests => 139 + (8 * 256) + 14 + 15;
 
 is(lc(undef),	   "", "lc(undef) is ''");
 is(lcfirst(undef), "", "lcfirst(undef) is ''");
@@ -29,9 +29,14 @@ is(ucfirst(undef), "", "ucfirst(undef) is ''");
     is(CORE::fc(undef), "", "fc(undef) is ''");
     is(CORE::fc(''),    "", "fc('') is ''");
 
+    # with cperl fc is now enabled
     local $@;
     eval { fc("eeyup") };
-    like($@, qr/Undefined subroutine &main::fc/, "fc() throws an exception,");
+    if ($^V !~ /c$/) {
+        like($@, qr/Undefined subroutine &main::fc/, "fc() throws an exception,");
+    } else {
+        ok(!$@, "works in cperl without feature");
+    }
 
     {
         use feature 'fc';
@@ -212,12 +217,12 @@ for ("a\x{100}", "xyz\x{100}") {
 for ("A\x{100}", "XYZ\x{100}") {
     is(substr(lc($_), 0), lc($_), "[perl #38619] lc");
 }
-for ("a\x{100}", "ßyz\x{100}") { # ß to Ss (different length)
+for ("a\x{100}", "ÃŸyz\x{100}") { # ÃŸ to Ss (different length)
     is(substr(ucfirst($_), 0), ucfirst($_), "[perl #38619] ucfirst");
 }
 
 #fc() didn't exist back then, but coverage is coverage.
-for ("a\x{100}", "ßyz\x{100}", "xyz\x{100}", "XYZ\x{100}") { # ß to Ss (different length)
+for ("a\x{100}", "ÃŸyz\x{100}", "xyz\x{100}", "XYZ\x{100}") { # ÃŸ to Ss (different length)
     is(substr(fc($_), 0), fc($_), "[perl #38619] fc");
 }
 
@@ -353,6 +358,7 @@ foreach my $turkic (0 .. 1) {
 
   SKIP: {
     skip "Can't find a $type UTF-8 locale", 4*256 unless defined $locale;
+    skip "skip POSIX::setlocale with miniperl", 4*256 if is_miniperl();
 
     use feature qw( unicode_strings );
 
@@ -392,6 +398,7 @@ foreach my $turkic (0 .. 1) {
 
 SKIP: {
     skip "Can't find a turkic UTF-8 locale", 15 unless defined $turkic_locale;
+    skip "skip POSIX::setlocale with miniperl", 15 if is_miniperl();
 
     # These are designed to stress the calculation of space needed for the
     # strings.  $filler contains a variety of characters that have special
@@ -437,4 +444,25 @@ SKIP: {
         "lcfirst in Turkic locale with other ABOVE before DOT ABOVE");
     is (uc "${filler}i$filler", "$filler_uc\x{130}$filler_uc", "long string uc in Turkic locale");
     is (ucfirst "ii$filler", "\x{130}i$filler", "long string ucfirst in Turkic locale; only first char changes");
+}
+
+# fc could be decomposed to NFD/FCD, but is already folded to the shorter FC NFKC
+{
+  is(fc("\x{df}\x{1fb3}"), "ss\x{3b1}\x{3b9}", "fc U+1fb3");
+  is(fc("\x{1fb7}"), "\x{3b1}\x{342}\x{3b9}", "fc U+1fb7");
+  is(fc("\x{1f71}"), "\x{1f71}", "fc U+1f71"); # NFD: \x{3b1}\x{301}"
+  is(fc("\x{1f82}"), "\x{1f02}\x{3b9}", "fc U+1f82"); # NFD: "\x{3b1}\x{313}\x{300}\x{3b9}"
+  is(fc("\x{1feb}"), "\x{1f7b}", "fc U+1feb"); # NFD: "\x{3c5}\x{301}"
+  is(fc("\x{1fee}"), "\x{1fee}", "fc U+1fee"); # NFD: "\x{a8}\x{301}"
+  is(fc("A\x{3b1}\x{345}\x{342}"), "a\x{3b1}\x{3b9}\x{342}", "fc no reordering of 3b9");
+  is(fc("\x{1d5}"), "\x{1d6}", "fc no reordering of 1d5"); # NFD: "u\x{308}\x{304}"
+  is(fc("\x{101}"), "\x{101}", "A w/ MACRON fc"); # NFD: "a\x{304}"
+  is(fc("\x{115}"), "\x{115}", "fc U+115"); # NFD: "e\x{306}"
+  is(fc("\x{df}"), "\x{df}", "fc ÃŸ"); # FC_NFKC: "\x{df}" vs "ss"
+  {
+    local $main::TODO = "conversion to final sigma [cperl #332]";
+    is(lc("ODYSSEU\x{3a3} "), "odysseu\x{3c2} ", "lc final sigma ");
+  }
+  is(fc("ODYSSEU\x{3a3} "), "odysseu\x{3c3} ", "fc final sigma"); # SCF+NFKC_CF: U+3c3
+  is(fc("\x{3a3}s"), "\x{3c3}s", "fc non-final sigma");
 }

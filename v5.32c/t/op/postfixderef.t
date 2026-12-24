@@ -16,7 +16,7 @@ BEGIN {
 
 use strict qw(refs subs);
 
-plan(128);
+plan(127);
 
 {
     no strict 'refs';
@@ -225,12 +225,21 @@ is ($test, $Stoogetime + 4, "no stooges outlast their scope");
     is ($name2 -> $* , undef, 'Nothing before we start');
     $name1 ->$*  = "Yummy";
     is ($name1-> $*, "Yummy", 'Accessing via the correct name works');
-    is ($$name2, undef,
-	'Accessing via a different NUL-containing name gives nothing');
+    if ($] < 5.016 or $^V >= v5.25.2c) {
+        is ($$name2, $$name1, 'Same names when stripped after NUL');
+    } else {
+        # perl5 behavior since 5.16
+        is ($$name2, undef, 'Accessing via a different NUL-containing name gives nothing');
+    }
+
     # defined uses a different code path
     ok (defined $name1->$*, 'defined via the correct name works');
-    ok (!defined $name2->$*,
-	'defined via a different NUL-containing name gives nothing');
+    if ($] < 5.016 or $^V >= v5.25.2c) {
+        ok (defined $$name2, 'Same names, when stripped after NUL');
+    } else {
+        ok (!defined $$name2,
+            'defined via a different NUL-containing name gives nothing');
+    }
 
     my (undef, $one) = $name1 ->@[2,3];
     my (undef, $two) = $name2-> @[2,3];
@@ -240,11 +249,19 @@ is ($test, $Stoogetime + 4, "no stooges outlast their scope");
     (undef, $one) = $name1 -> @[2,3];
     (undef, $two) = $name2 -> @[2,3];
     is ($one, "Yummy", 'Accessing via the correct name works');
-    is ($two, undef,
-	'Accessing via a different NUL-containing name gives nothing');
+    if ($] < 5.016 or $^V >= v5.25.2c) {
+        is ($one, $two, 'Same names, when stripped after NUL');
+    } else {
+        is ($two, undef,
+            'Accessing via a different NUL-containing name gives nothing');
+    }
     ok (defined $one, 'defined via the correct name works');
-    ok (!defined $two,
-	'defined via a different NUL-containing name gives nothing');
+    if ($] < 5.016 or $^V >= v5.25.2c) {
+        ok (defined $two, 'Same names, when stripped after NUL');
+    } else {
+        ok (!defined $two,
+            'defined via a different NUL-containing name gives nothing');
+    }
 
 }
 
@@ -345,18 +362,6 @@ is "$_->@{foo}", "foo->7 8 9", '->@{ does not interpolate without feature';
     is "@{[foo->@*]}", "7 8 9", '->@* inside "@{...}"';
     is "@{[foo->@[0,1]]}", "7 8", '->@[ inside "@{...}"';
     is "@{[foo->@{foo}]}", "oof", '->@{ inside "@{...}"';
-
-    # "foo $_->$*" should be equivalent to "foo $$_", which uses concat
-    # overloading
-    package o {
-	use overload fallback=>1,
-	    '""' => sub { $_[0][0] },
-	    '.'  => sub { bless [ "$_[$_[2]]"." plus "."$_[!$_[2]]" ] };
-    }
-    my $o = bless ["overload"], o::;
-    my $ref = \$o;
-    is "foo$ref->$*bar", "foo plus overload plus bar",
-       '"foo $s->$* bar" does concat overloading';
 }
 
 # parsing of {} subscript as subscript rather than block

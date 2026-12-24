@@ -18,10 +18,8 @@ my $result = fresh_perl(
     " foreach m0\n\$" . ("v" x 0x2000),
     { stderr => 1 },
 );
-is($result . "\n", <<EXPECT);
-syntax error at - line 3, near "foreach m0
-"
-Identifier too long at - line 3.
+is($result."\n", <<'EXPECT');
+Missing $ on loop variable at - line 1.
 EXPECT
 
 fresh_perl_is(<<'EOS', <<'EXPECT', {}, "check zero vars");
@@ -40,9 +38,7 @@ EXPECT
 fresh_perl_is(<<'EOS', <<'EXPECTED', {}, "use after free (#131836)");
 ${sub#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 EOS
-Missing right curly or square bracket at - line 1, at end of line
-syntax error at - line 1, at EOF
-Execution of - aborted due to compilation errors.
+Illegal declaration of anonymous subroutine at - line 1.
 EXPECTED
 
 SKIP:

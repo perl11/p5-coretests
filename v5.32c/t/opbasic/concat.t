@@ -39,7 +39,7 @@ sub is {
     return $ok;
 }
 
-print "1..254\n";
+print "1..255\n";
 
 ($a, $b, $c) = qw(foo bar);
 
@@ -89,7 +89,7 @@ ok("$c$a$c" eq "foo",    "concatenate undef, fore and aft");
     "x" =~ /(.)/; # unset $2
 
     # Without the fix this 5.7.0 would croak:
-    # Modification of a read-only value attempted at ...
+    # Modification of a read-only value attempted ...
     eval {"$2\x{1234}"};
     ok(!$@, "bug id 20001020.006 (#4484), left");
 
@@ -100,7 +100,7 @@ ok("$c$a$c" eq "foo",    "concatenate undef, fore and aft");
     *pi = \undef;
     # This bug existed earlier than the $2 bug, but is fixed with the same
     # patch. Without the fix this 5.7.0 would also croak:
-    # Modification of a read-only value attempted at ...
+    # Modification of a read-only value attempted ...
     eval{"$pi\x{1234}"};
     ok(!$@, "bug id 20001020.006 (#4484), constant left");
 
@@ -809,6 +809,16 @@ ok(ref(CORE::state $y = "a $o b") eq 'o',
         my $expected = join $empty, @a[0..$i];
         is($got, $expected, "long concat chain $i");
     }
+}
+
+{
+  #only fails under ENCODING
+  #use Encode;
+  #local ${^ENCODING} = find_encoding('big-5');
+  local $/="\x{4e00}";
+  my ($start, $end) = ("\x{a4}","\x{40}");
+  my $string = $start.$end;
+  is (chomp($string), 0);
 }
 
 # RT #132646

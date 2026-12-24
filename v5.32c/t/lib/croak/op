@@ -69,21 +69,21 @@ No such class field "c" in variable $f of type main at - line 3.
 use feature 'bitwise';
 @a &= 1;
 EXPECT
-Can't modify array dereference in numeric bitwise and (&) at - line 2, near "1;"
+Can't modify array dereference in integer bitwise and (&) at - line 2, near "1;"
 Execution of - aborted due to compilation errors.
 ########
 # NAME Num-specific |= on @array
 use feature 'bitwise';
 @a |= 1;
 EXPECT
-Can't modify array dereference in numeric bitwise or (|) at - line 2, near "1;"
+Can't modify array dereference in integer bitwise or (|) at - line 2, near "1;"
 Execution of - aborted due to compilation errors.
 ########
 # NAME Num-specific ^= on @array
 use feature 'bitwise';
 @a ^= 1;
 EXPECT
-Can't modify array dereference in numeric bitwise xor (^) at - line 2, near "1;"
+Can't modify array dereference in integer bitwise xor (^) at - line 2, near "1;"
 Execution of - aborted due to compilation errors.
 ########
 # NAME &.= on @array
@@ -218,6 +218,24 @@ EXPECT
 Type of arg 1 to each must be hash or array (not constant item) at - line 1, near "FRED ;"
 Execution of - aborted due to compilation errors.
 ########
+# NAME Only pairs in hash assignment, compile-time
+use strict; my %h=(0..2);
+EXPECT
+Only pairs in hash assignment allowed while "strict hashpairs", got 3 elements at - line 1.
+Execution of - aborted due to compilation errors.
+########
+# NAME Too many readline arguments, compile-time
+readline("a",2);
+EXPECT
+Too many arguments for readline at - line 1, near "2)"
+Execution of - aborted due to compilation errors.
+########
+# NAME Too many backtick arguments, compile-time
+readpipe("a",2);
+EXPECT
+Too many arguments for quoted execution (``, qx) at - line 1, near "2)"
+Execution of - aborted due to compilation errors.
+########
 # NAME better messages for array-ops on non-arrays
 push %a, 1;
 pop %a;
@@ -232,10 +250,10 @@ Type of arg 1 to push must be array (not hash dereference) at - line 1, near "1;
 Type of arg 1 to pop must be array (not hash dereference) at - line 2, near "%a;"
 Type of arg 1 to shift must be array (not hash dereference) at - line 3, near "%a;"
 Type of arg 1 to unshift must be array (not hash dereference) at - line 4, near "1;"
-Type of arg 1 to push must be array (not ref-to-glob cast) at - line 5, near "1;"
-Type of arg 1 to pop must be array (not ref-to-glob cast) at - line 6, near "*a;"
-Type of arg 1 to shift must be array (not ref-to-glob cast) at - line 7, near "*a;"
-Type of arg 1 to unshift must be array (not ref-to-glob cast) at - line 8, near "1;"
+Experimental push on scalar is now forbidden at - line 5, near "1;"
+Experimental pop on scalar is now forbidden at - line 6, near "*a;"
+Experimental shift on scalar is now forbidden at - line 7, near "*a;"
+Experimental unshift on scalar is now forbidden at - line 8, near "1;"
 Execution of - aborted due to compilation errors.
 ########
 # NAME better messages for array-ops on non-arrays (part 2)

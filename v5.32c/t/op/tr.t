@@ -9,6 +9,7 @@ BEGIN {
 	eval 'require utf8';
         if ($@) { skip_all("miniperl, no 'utf8'") }
     }
+    skip_all_without_unicode_tables();
 }
 
 use utf8;
@@ -669,7 +670,7 @@ start:
     my $l = chr(300); my $r = chr(400);
     $x = 200.300.400;
     $x =~ tr/\x{12c}/\x{190}/;
-    is($x, 200.400.400,     
+    is($x, 200.400.400,
                         'changing UTF8 chars in a UTF8 string, same length');
     is(length $x, 3);
 
@@ -877,7 +878,7 @@ SKIP: {
     $c = ($a = "\x89\x8a\x8b\x8c\x8d\x8f\x90\x91") =~ tr/i-j/X/;
     is($c, 2);
     is($a, "X\x8a\x8b\x8c\x8d\x8f\x90X");
-   
+
     $c = ($a = "\xc9\xca\xcb\xcc\xcd\xcf\xd0\xd1") =~ tr/I-J/X/;
     is($c, 2);
     is($a, "X\xca\xcb\xcc\xcd\xcf\xd0X");
@@ -1032,7 +1033,11 @@ is($s, "AxBC", "utf8, DELETE");
     is($c, "\x20\x30\x40\x50\x60", "tr/\\x00-\\x1f//d");
 }
 
-($s) = keys %{{pie => 3}};
+# before cperl NODEFAULT_SHAREKEYS the key was guaranteed to be COW. But not anymore
+# ($s) = keys %{{pie => 3}};
+my $x = "x" x 2_000;
+my $s = $x;
+
 SKIP: {
     if (!eval { require XS::APItest }) { skip "no XS::APItest", 2 }
     my $wasro = XS::APItest::SvIsCOW($s);
@@ -1078,7 +1083,7 @@ SKIP: {
 use constant nullrocow => (keys%{{""=>undef}})[0];
 for ("", nullrocow) {
     eval { $_ =~ y/a/b/ };
-    like $@, qr/^Modification of a read-only value attempted at /,
+    like $@, qr/^Modification of a read-only value attempted /,
         'tr/a/b/ fails on zero-length ro string';
 }
 

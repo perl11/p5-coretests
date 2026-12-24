@@ -5,7 +5,7 @@ BEGIN {
     require "./test.pl";
 }
 
-plan(126);
+plan(136);
 
 # A lot of tests to check that reversed for works.
 
@@ -550,11 +550,21 @@ is ($r, '1CBA', 'Reverse for array and value via map with var');
 
 is do {17; foreach (1, 2) { 1; } }, '', "RT #1085: what should be output of perl -we 'print do { foreach (1, 2) { 1; } }'";
 
-TODO: {
-    local $TODO = "RT #2166: foreach spuriously autovivifies";
+{
     my %h;
     foreach (@h{a, b}) {}
-    is keys(%h), 0, 'RT #2166: foreach spuriously autovivifies';
+    is keys(%h), 2, 'foreach autovivifies hash slices [RT #2166]';
+
+    %h = ();
+    foreach ($h{a}, $h{b}) {}
+    is keys(%h), 2, 'list of helems same as hslice';
+
+    %h = ();
+    foreach (%h{qw(a b)}) {}
+    is keys(%h), 2, 'same for kvhslice';
+
+    # but not as sub args
+    # sub foo {}; foo($h{a}, @h{"b", "c"}); print keys %h => 0
 }
 
 sub {
@@ -590,6 +600,12 @@ for my $x (my $y) {
 @_ = (1,2,3,scalar do{for(@_){}} + 1, 4, 5, 6);
 is "@_", "1 2 3 1 4 5 6",
    '[perl #124004] scalar for(@empty_array) stack bug';
+
+my $i=0;
+for my$a(1..2) { $i++ }
+is($i, 2, 'for my$a parses [cperl #145]');
+for our$a(1..2) { $i++ }
+is($i, 4, 'for our$a parses [cperl #145]');
 
 # DAPM: while messing with the scope code, I broke some cpan/ code,
 # but surprisingly didn't break any dedicated tests. So test it:
@@ -663,6 +679,39 @@ is(fscope(), 1, 'return via loop in sub');
         $i++;
     }
     is($foo, "outside", "RT #123994 array outside");
+}
+
+# old syntax for qw() without parens (qw())
+$r = '';
+for qw(a b c) {
+    $r .= $_;
+}
+is ($r, 'abc', 'qw as parens');
+$r = '';
+for my $i qw(a b c) {
+    $r .= $i;
+}
+is ($r, 'abc', 'qw as parens');
+$r = '';
+for $x qw(a b c) {
+    $r .= $x;
+}
+is ($r, 'abc', 'qw as parens');
+
+# nested loops, failed in the iter-and branch
+{
+  my $r = '';
+  do { $r .= $_ for (0..1) };
+  is ($r, "01", 'nested gv iter_lazyiv');
+
+  $r = '';
+  my @a = (0..1); for my $a (@a) { $r .= $_ for (@a) }
+  is ($r, "0101", 'nested gv iter_ary loop');
+
+  @r = ();
+  my @b = @a;
+  for my $n (@a) {for my $x (@b) { push @r, $x }}
+  is (join("",@r), "0101", 'nested lex iter loop');
 }
 
 # RT #133558 'reverse' under AIX was causing loop to terminate

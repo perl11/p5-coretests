@@ -12,7 +12,7 @@ BEGIN {
 
 use warnings;
 
-plan(tests => 284);
+plan(tests => 285);
 
 # type coercion on assignment
 $foo = 'foo';
@@ -1195,10 +1195,12 @@ package GV_DOWNGRADE {
     ::like "$GV_DOWNGRADE::{FOO}", qr/SCALAR/, "gv_downgrade: post";
 }
 
+# GV stringify assertion perl-5.18 - cperl-5.27.1, esp. DEBUGGING perls
+runperl(prog => '$*+=**=0');
+is ($? & 127, 0,"[cperl #299] No crash with freed GV");
+
 # [perl #131085] This used to crash; no ok() necessary.
-{ no warnings;
-$::{"A131085"} = sub {}; \&{"A131085"};
-}
+$::{"A131085"} = sub {}; my $x = \&{"A131085"};
 
 
 #
@@ -1215,15 +1217,19 @@ eval << '--';
 --
 like $@, qr /^Use of inherited AUTOLOAD for non-method main::fred\(\) is no longer allowed/, "Cannot inherit AUTOLOAD";
 
-undef $@;
-eval << '--';
+SKIP: {                   
+  skip "Unicode tables not built yet", 1
+    if is_miniperl() && !eval 'require "unicore/Heavy.pl"';
+  undef $@;
+  eval << '--';
     use utf8;
     use open qw [:utf8 :std];
     sub Oᕞʀ::AUTOLOAD { 1 } sub Oᕞʀ::fᕃƌ {}
     @ISA = qw(Oᕞʀ) ;
     fᕃƌ() ;
 --
-like $@, qr /^Use of inherited AUTOLOAD for non-method main::f\x{1543}\x{18c}\(\) is no longer allowed/, "Cannot inherit AUTOLOAD";
+  like $@, qr /^Use of inherited AUTOLOAD for non-method main::f\x{1543}\x{18c}\(\) is no longer allowed/, "Cannot inherit AUTOLOAD";
+}
 
 __END__
 Perl

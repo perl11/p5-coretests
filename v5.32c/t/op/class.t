@@ -1,0 +1,251 @@
+#!./perl
+# mpb -Dx t/op/class.t 2>&1 | grep -A1 Foo::
+BEGIN {
+    #chdir 't' if -d 't';
+    #require './test.pl';
+}
+local($\, $", $,) = (undef, ' ', '');
+print "1..60\n";
+my $test = 1;
+
+# allow has hash fields (YAML::Mo)
+my %h=(has,1);
+
+class Foo {
+  has $a = 0;
+  has $b = 1;
+  #method new         { bless [$a,$b], ref $self ? ref $self : $self }
+
+  method meth1 {
+    print "ok $test # Foo->meth1 w/ $self\n"; $test++; 
+    $a + 1
+  }
+  multi method mul1 (Foo $self, Int $a) {
+    print "ok $test # Foo->mul1\n"; $test++;
+    $a * $b
+  }
+  # no multi dispatch yet
+  #multi method mul1 (Int $a) { print "ok $test\n"; $test++; $self->a * $a }
+  #multi method mul1 (Num $a) { $self->a * $a; print "ok $test\n"; $test++ }
+  #multi method mul1 (Str $a) { $self->a . $a; print "ok $test\n"; $test++ }
+
+  sub sub1 ($c)              { print "ok $test # Foo::sub1\n"; $test++; $a - $c }
+}
+print __PACKAGE__ ne 'main' ? "not " : "", "ok ", $test++," # curstash\n";
+
+my $c = new Foo;
+print ref $c ne "Foo" ? "not " : "", "ok ", $test++, " # ref \$c\n";
+print ref Foo->new ne "Foo" ? "not " : "", "ok ", $test++, " # readonly name\n";
+my $m = $c->meth1;
+print $m != 1 ? "not " : "", "ok ", $test++, " # \$c->meth1\n";
+$m = $c->mul1(0);
+print $m != 0 ? "not " : "", "ok ", $test++, " # \$c->mul1\n";
+print Foo::sub1(1) != -1 ? "not " : "", "ok ", $test++, " # sub1\n";
+eval "Foo->sub1(1);";
+print $@ =~ /Invalid method/ ? "" : "not ",
+  "ok $test # class sub as method should error\n"; $test++;
+eval "Foo::meth1('Foo');";
+print $@ =~ /Invalid subroutine/ ? "" : "not ",
+  "ok $test # class method as sub should error also\n"; $test++;
+
+# created accessors
+print $c->a != 0 ? "not " : "", "ok ", $test++, " # \$c->a read\n";
+$c->a = 1;
+print $c->a != 1 ? "not " : "", "ok ", $test++, " # \$c->a :lvalue write\n";
+
+# allow class as methodname (B), deal with reserved names: method, class, multi
+package Baz;
+sub class { print "ok $test # Baz::class\n"; $test++ }
+sub meth ($self) :method { print "ok $test # :method w/ self \n"; $test++ }
+package main;
+sub Bar::class { print "ok $test # Bar::class\n"; $test++ }
+Bar::class();
+Baz->class();
+Bar->class();
+Baz->meth();
+
+# custom new
+class Baz1 is Foo {}
+print scalar @Baz1::ISA != 2 ? "not " : "", "ok ", $test++, " # \@Baz1::ISA\n";
+print $Baz1::ISA[0] ne "Foo" ? "not " : "", "ok ", $test++, " # Foo\n";
+print $Baz1::ISA[1] ne "Mu"  ? "not " : "", "ok ", $test++, " # Mu\n";
+my $b = new Baz1;
+print ref $b ne "Baz1" ? "not " : "", "ok ", $test++, " # ref \$b=",ref $b,"\n";
+# compose fields
+print !defined $b->a ? "not " : "", "ok ", $test++, " # \$b->a copied class w/ custom new\n";
+$b->a = 1;
+print $b->a != 1 ? "not " : "", "ok ", $test++, " # \$b->a = 1 copied\n";
+
+# defaults. skipping over Foo1::new
+role Foo1 { has $a = 0 }
+class Baz2 is Foo1 {}
+my $b1 = new Baz2;
+# compose fields
+print $b1->a != 0 ? "not " : "", "ok ", $test++, " # \$b1->a copied role\n";
+$b1->a = 1;
+print $b1->a != 1 ? "not " : "", "ok ", $test++, " # \$b1->a = 1 copied role\n";
+
+class Baz3 { has @a; has %h; }
+my Baz3 $b3 = new Baz3; # b3 must be typed, not inferred yet
+$b3->a = (0,1);
+print scalar $b3->a != 2 ? "not " : "", "ok ", $test++, " # array field\n";
+#print $b3->a;
+$b3->h = (has => "field");
+print $b3->h != 1 ? "not " : "", "ok ", $test++, " # hash field\n";
+#print scalar $b3->h, $b3->h;
+
+# compose role methods #311
+role Foo2 {
+  has $a = 1;
+  method foo2 {
+    print "ok $test # copied method\n"; $test++;
+    print $a != 1       ? "not " : "", "ok ", $test++, " # role lex field\n";
+    print $self->a != 1 ? "not " : "", "ok ", $test++, " # role meth field\n";
+  }
+}
+class Baz4 does Foo2 {
+  method test {
+    $self->foo2;
+    # no lex field here
+    print $self->a != 1 ? "not " : "", "ok ", $test++, " # class meth field\n";
+  }
+}
+print "ok $test # parsed role composition\n"; $test++;
+my $b4 = new Baz4;
+if (1) {
+  $b4->test; # type adjustment for does (copied roles)
+  $b4->foo2;
+} else {
+  print "ok $test # TODO type adjustment for does (copied roles)\n"; $test++;
+  print "ok $test #  -\"-\n"; $test++;
+}
+
+class Baz5 {
+  has int $i;
+}
+use types 'strict'; # for easier $@ catching
+my $b5;
+eval { $b5 = new Baz5("wrong") };
+my $typeerr = qr/^Type of arg \$i to Baz5 must be int \(not Str\)/;
+my $typewarn = qr/^Type of arg \$i to Baz5 should be int \(not Str\)/;
+print $@ =~ $typewarn ? "" : "not ", "ok ", $test++,
+  " # compile-time typecheck Mu::new fields\n";
+print $b5 && $b5->i ? "not " : "", "ok ", $test++, " # value\n";
+
+eval { $b5 = new Baz5(1, "wrong"); }; #  arity check
+print $@ =~ /Too many arguments for method / ? "" : "not ", "ok ", $test++,
+  " # arity check Mu::new fields\n";
+$@ = '';
+
+my $xx = "wrong";
+eval { $b5 = new Baz5($xx) };
+print $@ =~ $typewarn ? "" : "not ", "ok ", $test++,
+  " # run-time typecheck Mu::new fields\n";
+print $b5 && $b5->i ? "not " : "", "ok ", $test++, " # value\n";
+
+# used to crash with wrong padoffset [cperl #311]
+role Foo3 {
+  has $a3 = 2;
+  has $b3 = 2;
+}
+class Bar3 does Foo3 does Foo2 { #a3 b3 a
+  method test {
+    $self->foo2;
+    print $self->a  != 1 ? "not " : "", "ok ", $test++, " # copied role lex field\n";
+    print $self->b3 != 2 ? "not " : "", "ok ", $test++, " # copied role meth field\n";
+  }
+}
+
+my $b_3 = new Bar3;
+my @b_f = $b_3->fields;
+print @b_f == 3 ? "" : "not ", "ok $test # 3 fields composed\n"; $test++;
+print $b_f[0]->name eq '$a3' ? "" : "not ", "ok $test # \$a3\n"; $test++;
+print $b_f[1]->name eq '$b3' ? "" : "not ", "ok $test # \$b3\n"; $test++;
+#print $b_f[2]->name eq '$a'  ? "" : "not ", "ok $test # \$a\n"; $test++;
+# print "'",$_->name,",'" for @b_f;
+$b_3->test;
+
+# A role method with a shifted field index gets its own deep copy of the
+# optree: regex, s///e, tr, split, sort, loop labels, multideref.
+our $g = "G";
+role R5 {
+  has $f = 7;
+  method m {
+    my ($x, $y) = (3, $main::g);
+    my %h = (k => [10, 20]);
+    my $s = "a1b2c3";
+    my @d = $s =~ /(\d)/g;
+    (my $t = $s) =~ s/(\d)/$1*2/ge;
+    (my $u = $s) =~ tr/a-c/A-C/;
+    my @sp = split /\d/, $s;
+    my @o = reverse sort @d;
+    my $n = 0;
+  OUTER: for my $i (1..5) { next OUTER if $i == 2; last if $i == 4; $n += $i }
+    "f=$f x=$x y=$y d=@d t=$t u=$u sp=@sp o=@o n=$n h=$h{k}[1]";
+  }
+}
+role P5 { has $p1 = 1; has $p2 = 2; }
+class Plain5 does R5 { }
+class Shifted5 does P5 does R5 { }
+my $want = "f=7 x=3 y=G d=1 2 3 t=a2b4c6 u=A1B2C3 sp=a b c o=3 2 1 n=4 h=20";
+print Plain5->new->m eq $want ? "" : "not ", "ok $test # shared role method\n"; $test++;
+print Shifted5->new->m eq $want ? "" : "not ", "ok $test # cloned role method\n"; $test++;
+
+# Mu::new uses the field defaults of the class block, not the current pad
+class Def6 { has $x = 1; has @a = (1,2); has $s = "s"; }
+sub new_def6 { my ($p, $q, $r, $t) = (7, 8, 9, 10); Def6->new }
+my $d6 = new_def6();
+print $d6->x." ".scalar($d6->a)." ".$d6->s eq "1 2 s" ? "" : "not ",
+  "ok $test # Mu::new defaults in a sub\n"; $test++;
+$d6->x = 5;
+print Def6->new->x == 1 ? "" : "not ", "ok $test # defaults not shared\n"; $test++;
+my $v6 = 3;
+my $a6 = Def6->new($v6);
+$v6 = 4;
+print $a6->x == 3 ? "" : "not ", "ok $test # new copies the args\n"; $test++;
+$a6 = Def6->new(1);
+eval { $a6->x = 2 };
+print !$@ && $a6->x == 2 ? "" : "not ", "ok $test # new arg not readonly $@\n"; $test++;
+# a class in a string eval: its pad is gone at run-time
+eval 'class Eval6 { has $v = 42; } 1' or print "# $@";
+sub new_eval6 { my @x = (1..20); Eval6->new }
+print new_eval6()->v == 42 ? "" : "not ", "ok $test # class from eval\n"; $test++;
+# unknown field type is a compile error, not a crash
+eval 'class Bad6 { has NoSuchClass6 $x; } 1';
+print $@ =~ /^No such class NoSuchClass6/ ? "" : "not ",
+  "ok $test # has with unknown type\n"; $test++;
+
+# classes use the C3 mro, with next::method [cperl #312]
+# miniperl cannot load mro.so, classes stay dfs there
+if (!defined &DynaLoader::boot_DynaLoader) {
+  print "ok $_ # skip miniperl has no mro\n" for $test .. $test+2;
+  $test += 3;
+} else {
+  eval q{
+class A7 { method m7 { "A" } }
+class B7 is A7 { method m7 { "B" . $self->next::method } }
+class C7 is A7 { method m7 { "C" . $self->next::method } }
+class D7 is B7 is C7 { method m7 { "D" . $self->next::method } }
+print mro::get_mro("D7") eq "c3" ? "" : "not ", "ok $test # class mro is c3\n"; $test++;
+print D7->new->m7 eq "DBCA" ? "" : "not ", "ok $test # next::method in classes\n"; $test++;
+class E7 is B7 is C7 { use mro 'dfs'; }
+print "@{mro::get_linear_isa('E7')}" eq "E7 B7 A7 Mu C7" ? "" : "not ",
+  "ok $test # use mro dfs in a class\n"; $test++;
+    1;
+  } or die $@;
+}
+
+# an empty method signature () with the { on the next line counted
+# the line twice [cperl #453]
+eval q{
+class L8 {
+  method m8 ()
+  { __LINE__ }
+  method n8 ()
+  {
+    __LINE__ }
+}
+print L8->new->m8 . " " . L8->new->n8 eq "4 7" ? "" : "not ",
+  "ok $test # method () line numbers\n"; $test++;
+1;
+} or die $@;

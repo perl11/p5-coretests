@@ -1,6 +1,6 @@
 #!perl
 
-print "1..32\n";
+print "1..43\n";
 my $test = 0;
 
 sub failed {
@@ -67,9 +67,28 @@ f("FOOBAR 42", ($foo .= $bar));
 f("FOOBAR 42", $foo);
 
 eval q{ f("foo") };
-like( $@, qr/Not enough arguments for main::f at/ );
+like( $@, qr/Not enough arguments for subroutine entry f at/ );
 eval q{ f(1,2,3,4) };
-like( $@, qr/Too many arguments for main::f at/ );
+like( $@, qr/Too many arguments for subroutine entry f at/ );
+
+{
+    # We have not tested require/use/no yet, so we must avoid this:
+    #    no warnings 'deprecated';
+    BEGIN { $SIG{__WARN__} = sub {} }
+    my $_ = "quarante-deux";
+    BEGIN { $SIG{__WARN__} = undef }
+    $foo = "FOO";
+    $bar = "BAR";
+    f("FOO quarante-deux", $foo);
+    f("BAR quarante-deux", $bar);
+    f("y quarante-deux", substr("xy",1,1));
+    f("1 quarante-deux", ("abcdef" =~ /abc/));
+    f("not undef quarante-deux", $undef || "not undef");
+    f(" quarante-deux", -f "no_such_file");
+    f("FOOBAR quarante-deux", ($foo . $bar));
+    f("FOOBAR quarante-deux", ($foo .= $bar));
+    f("FOOBAR quarante-deux", $foo);
+}
 
 &f(""); # no error
 
@@ -82,12 +101,15 @@ $_ = $expected;
 g();
 g;
 undef $expected; &g; # $_ not passed
+BEGIN { $SIG{__WARN__} = sub {} }
+{ $expected = my $_ = "bar"; g() }
+BEGIN { $SIG{__WARN__} = undef }
 
 eval q{ sub wrong1 (_$); wrong1(1,2) };
-like( $@, qr/Malformed prototype for main::wrong1/, 'wrong1' );
+like( $@, qr/Malformed prototype for wrong1:/, 'wrong1' );
 
 eval q{ sub wrong2 ($__); wrong2(1,2) };
-like( $@, qr/Malformed prototype for main::wrong2/, 'wrong2' );
+like( $@, qr/Malformed prototype for wrong2:/, 'wrong2' );
 
 sub opt ($;_) {
     is($_[0], "seen");
@@ -125,3 +147,10 @@ sub double(_) { $_[0] *= 2 }
 $_ = 21;
 double();
 is( $_, 42, '$_ is modifiable' );
+{
+    BEGIN { $SIG{__WARN__} = sub {} }
+    my $_ = 22;
+    BEGIN { $SIG{__WARN__} = undef }
+    double();
+    is( $_, 44, 'my $_ is modifiable' );
+}

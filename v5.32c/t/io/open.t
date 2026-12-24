@@ -10,7 +10,7 @@ $|  = 1;
 use warnings;
 use Config;
 
-plan tests => 188;
+plan tests => 191;
 
 sub ok_cloexec {
     SKIP: {
@@ -428,6 +428,7 @@ pass("no crash when open autovivifies glob in freed package");
 
 # [perl #117265] check for embedded nul in pathnames, allow ending \0 though
 {
+    no warnings 'security'; # cperl only
     my $WARN;
     local $SIG{__WARN__} = sub { $WARN = shift };
     my $temp = tempfile();
@@ -519,6 +520,29 @@ pass("no crash when open autovivifies glob in freed package");
     unlink "$fh";
 }
 
+# [perl #63244] Survive dup of empty filehandle
+SKIP: {
+    local $ENV{PERLIO} = 'stdio';
+    if (is_miniperl) {
+      skip("miniperl stdio dup on empty filehandle", 1);
+    } else {
+      my $runperl = _create_runperl(prog => 'open(F, q{<&STDOUT});',
+                                    stdin => undef);
+      $runperl =~ s/ </ 1</;
+      ok(system($runperl)==0, 'stdio dup on empty filehandle [perl #63244]');
+    }
+}
+
+{
+  no warnings 'security'; # cperl only
+  my $WARN = '';
+  local $SIG{__WARN__} = sub { $WARN = shift };
+  eval "my \$f;my \@a = <\$f\000>;";
+  like($@, qr/Glob not terminated/, "Glob not terminated with NUL");
+  like($WARN, qr/^Invalid \\0 character in pathname for glob/,
+       "warn on NUL in glob");
+}
+
 {
     package OverloadTest;
     use overload '""' => sub { ${$_[0]} };
@@ -528,8 +552,7 @@ pass("no crash when open autovivifies glob in freed package");
 SKIP: {
     # The bug doesn't depend on perlio, but perlio provides this nice
     # way of discerning when a handle actually closes.
-    skip("These tests use perlio", 5) unless $Config{useperlio};
-    skip_if_miniperl("miniperl can't load PerlIO::scalar", 5);
+    skip("These tests use perlio", 5) if !$Config{useperlio} or is_miniperl();
     my($a, $b, $s, $t);
     $s = "";
     open($a, ">:scalar:perlio", \$s) or die;

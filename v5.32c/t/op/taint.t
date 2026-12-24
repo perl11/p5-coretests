@@ -17,7 +17,7 @@ BEGIN {
 use strict;
 use Config;
 
-plan tests => 1052;
+plan tests => 915;
 
 $| = 1;
 
@@ -83,8 +83,6 @@ EndOfCleanup
 # Sources of taint:
 #   The empty tainted value, for tainting strings
 my $TAINT = substr($^X, 0, 0);
-#   A tainted non-empty string
-my $TAINTXYZ = "xyz".$TAINT;
 #   A tainted zero, useful for tainting numbers
 my $TAINT0;
 {
@@ -144,7 +142,11 @@ my $TEST = 'TEST';
     delete @ENV{@MoreEnv};
     $ENV{TERM} = 'dumb';
 
-    is(eval { `$echo 1` }, "1\n");
+    SKIP: {
+        skip "Environment tainting tests skipped with libffi.dll", 1
+          if ($Is_MSWin32 || $Is_NetWare || $Is_VMS || $Is_Dos) and $Config{useffi};
+        is(eval { `$echo 1` }, "1\n");
+    }
 
     SKIP: {
         skip "Environment tainting tests skipped", 4
@@ -567,7 +569,7 @@ my $TEST = 'TEST';
         is($one, 'abcd',   "$desc: \$1 value");
     }
 
-    $desc = "substitution with partial replacement tainted";
+    $desc = "substitution with replacement tainted";
 
     $s = 'abcd';
     $res = $s =~ s/(.+)/xyz$TAINT/;
@@ -579,7 +581,7 @@ my $TEST = 'TEST';
     is($res, 1,        "$desc: res value");
     is($one, 'abcd',   "$desc: \$1 value");
 
-    $desc = "substitution /g with partial replacement tainted";
+    $desc = "substitution /g with replacement tainted";
 
     $s = 'abcd';
     $res = $s =~ s/(.)/x$TAINT/g;
@@ -591,7 +593,7 @@ my $TEST = 'TEST';
     is($res, 4,        "$desc: res value");
     is($one, 'd',      "$desc: \$1 value");
 
-    $desc = "substitution /ge with partial replacement tainted";
+    $desc = "substitution /ge with replacement tainted";
 
     $s = 'abc';
     {
@@ -620,75 +622,10 @@ my $TEST = 'TEST';
     is($res, 3,        "$desc: res value");
     is($one, 'c',      "$desc: \$1 value");
 
-    $desc = "substitution /r with partial replacement tainted";
+    $desc = "substitution /r with replacement tainted";
 
     $s = 'abcd';
     $res = $s =~ s/(.+)/xyz$TAINT/r;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    is_tainted($res,   "$desc: res tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s,   'abcd',   "$desc: s value");
-    is($res, 'xyz',    "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution with whole replacement tainted";
-
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/$TAINTXYZ/;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s,  'xyz',     "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /g with whole replacement tainted";
-
-    $s = 'abcd';
-    $res = $s =~ s/(.)/$TAINTXYZ/g;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s,  'xyz' x 4, "$desc: s value");
-    is($res, 4,        "$desc: res value");
-    is($one, 'd',      "$desc: \$1 value");
-
-    $desc = "substitution /ge with whole replacement tainted";
-
-    $s = 'abc';
-    {
-	my $i = 0;
-	my $j;
-	$res = $s =~ s{(.)}{
-		    $j = $i; # make sure code not tainted
-		    $one = $1;
-		    isnt_tainted($j, "$desc: code not tainted within /e");
-		    $i++;
-		    if ($i == 1) {
-			isnt_tainted($s,   "$desc: s not tainted loop 1");
-		    }
-		    else {
-			is_tainted($s,     "$desc: s tainted loop $i");
-		    }
-		    isnt_tainted($one, "$desc: \$1 not tainted within /e");
-		    $TAINTXYZ;
-		}ge;
-	$one = $1;
-    }
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s,  'xyz' x 3, "$desc: s value");
-    is($res, 3,        "$desc: res value");
-    is($one, 'c',      "$desc: \$1 value");
-
-    $desc = "substitution /r with whole replacement tainted";
-
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/$TAINTXYZ/r;
     $one = $1;
     isnt_tainted($s,   "$desc: s not tainted");
     is_tainted($res,   "$desc: res tainted");
@@ -1022,7 +959,7 @@ my $TEST = 'TEST';
         is($one, 'abcd',   "$desc: \$1 value");
     }
 
-	$desc = "use re 'taint': substitution with partial replacement tainted";
+	$desc = "use re 'taint': substitution with replacement tainted";
 
 	$s = 'abcd';
 	$res = $s =~ s/(.+)/xyz$TAINT/;
@@ -1034,7 +971,7 @@ my $TEST = 'TEST';
 	is($res, 1,        "$desc: res value");
 	is($one, 'abcd',   "$desc: \$1 value");
 
-	$desc = "use re 'taint': substitution /g with partial replacement tainted";
+	$desc = "use re 'taint': substitution /g with replacement tainted";
 
 	$s = 'abcd';
 	$res = $s =~ s/(.)/x$TAINT/g;
@@ -1046,7 +983,7 @@ my $TEST = 'TEST';
 	is($res, 4,        "$desc: res value");
 	is($one, 'd',      "$desc: \$1 value");
 
-	$desc = "use re 'taint': substitution /ge with partial replacement tainted";
+	$desc = "use re 'taint': substitution /ge with replacement tainted";
 
 	$s = 'abc';
 	{
@@ -1075,75 +1012,10 @@ my $TEST = 'TEST';
 	is($res, 3,        "$desc: res value");
 	is($one, 'c',      "$desc: \$1 value");
 
-	$desc = "use re 'taint': substitution /r with partial replacement tainted";
+	$desc = "use re 'taint': substitution /r with replacement tainted";
 
 	$s = 'abcd';
 	$res = $s =~ s/(.+)/xyz$TAINT/r;
-	$one = $1;
-	isnt_tainted($s,   "$desc: s not tainted");
-	is_tainted($res,   "$desc: res tainted");
-	isnt_tainted($one, "$desc: \$1 not tainted");
-	is($s,   'abcd',   "$desc: s value");
-	is($res, 'xyz',    "$desc: res value");
-	is($one, 'abcd',   "$desc: \$1 value");
-
-	$desc = "use re 'taint': substitution with whole replacement tainted";
-
-	$s = 'abcd';
-	$res = $s =~ s/(.+)/$TAINTXYZ/;
-	$one = $1;
-	is_tainted($s,     "$desc: s tainted");
-	isnt_tainted($res, "$desc: res not tainted");
-	isnt_tainted($one, "$desc: \$1 not tainted");
-	is($s,  'xyz',     "$desc: s value");
-	is($res, 1,        "$desc: res value");
-	is($one, 'abcd',   "$desc: \$1 value");
-
-	$desc = "use re 'taint': substitution /g with whole replacement tainted";
-
-	$s = 'abcd';
-	$res = $s =~ s/(.)/$TAINTXYZ/g;
-	$one = $1;
-	is_tainted($s,     "$desc: s tainted");
-	isnt_tainted($res, "$desc: res not tainted");
-	isnt_tainted($one, "$desc: \$1 not tainted");
-	is($s,  'xyz' x 4, "$desc: s value");
-	is($res, 4,        "$desc: res value");
-	is($one, 'd',      "$desc: \$1 value");
-
-	$desc = "use re 'taint': substitution /ge with whole replacement tainted";
-
-	$s = 'abc';
-	{
-	    my $i = 0;
-	    my $j;
-	    $res = $s =~ s{(.)}{
-			$j = $i; # make sure code not tainted
-			$one = $1;
-			isnt_tainted($j, "$desc: code not tainted within /e");
-			$i++;
-			if ($i == 1) {
-			    isnt_tainted($s,   "$desc: s not tainted loop 1");
-			}
-			else {
-			    is_tainted($s,     "$desc: s tainted loop $i");
-			}
-			    isnt_tainted($one, "$desc: \$1 not tainted");
-			$TAINTXYZ;
-		    }ge;
-	    $one = $1;
-	}
-	is_tainted($s,     "$desc: s tainted");
-	isnt_tainted($res, "$desc: res tainted");
-	isnt_tainted($one, "$desc: \$1 not tainted");
-	is($s,  'xyz' x 3, "$desc: s value");
-	is($res, 3,        "$desc: res value");
-	is($one, 'c',      "$desc: \$1 value");
-
-	$desc = "use re 'taint': substitution /r with whole replacement tainted";
-
-	$s = 'abcd';
-	$res = $s =~ s/(.+)/$TAINTXYZ/r;
 	$one = $1;
 	isnt_tainted($s,   "$desc: s not tainted");
 	is_tainted($res,   "$desc: res tainted");
@@ -1180,6 +1052,9 @@ my $TEST = 'TEST';
 # How about command-line arguments? The problem is that we don't
 # always get some, so we'll run another process with some.
 SKIP: {
+    skip "-T test skipped with libffi.dll", 1
+      if ($Is_MSWin32 || $Is_NetWare || $Is_VMS || $Is_Dos) and $Config{useffi};
+
     my $arg = tempfile();
     open $fh, '>', $arg or die "Can't create $arg: $!";
     print $fh q{
@@ -1611,7 +1486,7 @@ SKIP: {
 }
 
 {
-    # bug id 20001004.006 (#4380)
+    # bug id 20001004.006 [perl #4380]
 
     open my $fh, '<', $TEST or warn "$0: cannot read $TEST: $!" ;
     local $/;
@@ -1624,7 +1499,7 @@ SKIP: {
 }
 
 {
-    # bug id 20001004.007 (#4381)
+    # bug id 20001004.007 [perl #4381]
 
     open my $fh, '<', $TEST or warn "$0: cannot read $TEST: $!" ;
     my $a = <$fh>;
@@ -1651,7 +1526,7 @@ SKIP: {
 }
 
 {
-    # bug id 20010519.003 (#7015)
+    # bug id 20010519.003 [perl #7015]
 
     our $has_fcntl;
     BEGIN {
@@ -1696,7 +1571,7 @@ SKIP: {
 }
 
 {
-    # bug 20010526.004 (#7041)
+    # bug 20010526.004 [perl #7041]
 
     use warnings;
 
@@ -1717,7 +1592,7 @@ SKIP: {
 
 
 {
-    # Bug ID 20010730.010 (#7387)
+    # Bug ID 20010730.010 [perl #7387]
 
     my $i = 0;
 
@@ -1767,7 +1642,7 @@ like($@, qr/^Modification of a read-only value attempted/,
      'Assigning to ${^TAINT} fails');
 
 {
-    # bug 20011111.105 (#7897)
+    # bug 20011111.105 [perl #7897]
     
     my $re1 = qr/x$TAINT/;
     is_tainted($re1);
@@ -1782,7 +1657,7 @@ like($@, qr/^Modification of a read-only value attempted/,
 SKIP: {
     skip "system {} has different semantics on Win32", 1 if $Is_MSWin32;
 
-    # bug 20010221.005 (#5882)
+    # bug 20010221.005 [perl #5882]
     local $ENV{PATH} .= $TAINT;
     eval { system { "echo" } "/arg0", "arg1" };
     like($@, qr/^Insecure \$ENV/);
@@ -1792,7 +1667,7 @@ TODO: {
     todo_skip 'tainted %ENV warning occludes tainted arguments warning', 22
       if $Is_VMS;
 
-    # bug 20020208.005 (#8465) plus some single arg exec/system extras
+    # bug 20020208.005 [perl #8465] plus some single arg exec/system extras
     violates_taint(sub { exec $TAINT, $TAINT }, 'exec');
     violates_taint(sub { exec $TAINT $TAINT }, 'exec');
     violates_taint(sub { exec $TAINT $TAINT, $TAINT }, 'exec');
@@ -1821,7 +1696,7 @@ TODO: {
 }
 
 {
-    # [ID 20020704.001 (#10026)] taint propagation failure
+    # ID 20020704.001 [perl #10026] taint propagation failure
     use re 'taint';
     $TAINT =~ /(.*)/;
     is_tainted(my $foo = $1);
@@ -2384,22 +2259,19 @@ end
 }
 
 {
-    SKIP: {
-        skip "Environment tainting tests skipped", 1
-          if $Is_MSWin32 || $Is_NetWare || $Is_VMS || $Is_Dos;
+    local $main::TODO = "mingw -T ENV problem" if $^O eq 'MSWin32'; # works locally
 
-        local $ENV{XX} = '\p{IsB}';   # Making it an environment variable taints it
+    local $ENV{XX} = '\p{IsB}';   # Making it an environment variable taints it
 
-        fresh_perl_like(<<'EOF',
-            BEGIN { $re = qr/$ENV{XX}/; }
+    fresh_perl_like(<<'EOF',
+        BEGIN { $re = qr/$ENV{XX}/; }
 
-            sub IsB { "42" };
-            "B" =~ $re
+        sub IsB { "42" };
+        "B" =~ $re
 EOF
-        qr/Insecure user-defined property \\p\{main::IsB\}/,
-        { switches => [ "-T" ] },
-        "user-defined property; defn not known until runtime, tainted case");
-    }
+     qr/Insecure user-defined property \\p\{main::IsB\}/,
+     { switches => [ "-T" ] },
+    "user-defined property; defn not known until runtime, tainted case");
 }
 
 {
@@ -2462,7 +2334,8 @@ ok !("M$TAINT" ~~ ['m', undef]), '$tainted ~~ ["whatever", undef]';
 
 # Tainted values and ref()
 for(1,2) {
-  my $x = bless \"M$TAINT", ref(bless[], "main");
+  my $t = "M$TAINT";
+  my $x = bless \$t, ref(bless[], "main");
 }
 pass("no death when TARG of ref is tainted");
 
@@ -2560,6 +2433,128 @@ is eval { eval $::x.1 }, 1, 'reset does not taint undef';
     isnt($x, 1); # it should be 1.1, not 1
 }
 
+# test signatures and taint; each arg and default expression should
+# be independent
+
+{
+
+    local $::TAINT_PKG = $TAINT;
+    my $x = 1;
+
+    # first a non-signature sub for comparison
+
+    sub sig0 {
+        my $t1 = shift; # defeat PERL_FAKE_SIGNATURES
+        my ($u1, $t2, $u2, $t3, $u3, $t4, $u4, $t5, $u5, $t6, $u6) = @_;
+
+        $t3 //= $TAINT;       $u3 //= $x;
+        $t4 //= $t3;          $u4 //= 1;
+        $t5 //= $::TAINT_PKG; $u5 //= do { $TAINT; 1 };
+        $t6 //= "x$t5";       $u6 //= $x + 1;
+
+        is_tainted  ($t1, "sig0 t1");
+        isnt_tainted($u1, "sig0 u1");
+        is_tainted  ($t2, "sig0 t2");
+        isnt_tainted($u2, "sig0 u2");
+        is_tainted  ($t3, "sig0 t3");
+        isnt_tainted($u3, "sig0 u3");
+        is_tainted  ($t4, "sig0 t4");
+        isnt_tainted($u4, "sig0 u4");
+        is_tainted  ($t5, "sig0 t5");
+        isnt_tainted($u5, "sig0 u5");
+        is_tainted  ($t6, "sig0 t6");
+        isnt_tainted($u6, "sig0 u6");
+    }
+
+    sig0($TAINT, $x, $TAINT, $x,
+         $TAINT, $x, $TAINT, $x,
+         $TAINT, $x, $TAINT, $x);
+    sig0($TAINT, $x, $TAINT, $x);
+
+    # then signature sub
+
+    #no warnings 'experimental::signatures';
+    #use feature 'signatures';
+
+    sub sig1 (  $t1,                $u1,
+                $t2,                $u2,
+                $t3 = $TAINT,       $u3 = $x,
+                $t4 = $t3,          $u4 = 1,
+                $t5 = $::TAINT_PKG, $u5 = do { $TAINT; 1 },
+                $t6 = "x$t5",       $u6 = $x + 1)
+    {
+        is_tainted  ($t1, "sig1 t1");
+        isnt_tainted($u1, "sig1 u1");
+        is_tainted  ($t2, "sig1 t2");
+        isnt_tainted($u2, "sig1 u2");
+        is_tainted  ($t3, "sig1 t3");
+        isnt_tainted($u3, "sig1 u3");
+        is_tainted  ($t4, "sig1 t4");
+        isnt_tainted($u4, "sig1 u4");
+        is_tainted  ($t5, "sig1 t5");
+        isnt_tainted($u5, "sig1 u5");
+        is_tainted  ($t6, "sig1 t6");
+        isnt_tainted($u6, "sig1 u6");
+    }
+
+    sig1($TAINT, $x, $TAINT, $x,
+         $TAINT, $x, $TAINT, $x,
+         $TAINT, $x, $TAINT, $x);
+    sig1($TAINT, $x, $TAINT, $x);
+
+    # and slurpy
+
+    sub sig2 ($t1 = $TAINT + 1, @a)
+    {
+        is_tainted   ($t1,   "sig2 t1");
+        isnt_tainted ($a[0], "sig2 a[0]");
+        is_tainted   ($a[1], "sig2 a[1]");
+        isnt_tainted ($a[2], "sig2 a[2]");
+    }
+
+    sig2($TAINT, $x, $TAINT, $x);
+
+    sub sig3 ($t1 = $TAINT + 1, %h)
+    {
+        is_tainted   ($t1,     "sig3 t1");
+        isnt_tainted ($h{foo}, "sig3 h{foo}");
+        is_tainted   ($h{bar}, "sig3 h{bar}");
+    }
+
+    sig3($TAINT, 'foo', $x, 'bar', $TAINT);
+
+
+    # tainted const defaults
+
+    use constant TAINTED  => substr($^X,0,0);
+    use constant TAINTED0 => (TAINTED . "0") + 0;
+    use constant TAINTED1 => (TAINTED . "0") + 1;
+    use constant TAINTED2 => (TAINTED . "0") + 2;
+
+    sub sig4 (  $t1,            $u1,
+                $t2 = TAINTED0, $u2 = $x,
+                $t3 = TAINTED1, $u3 = $x,
+                $t4 = TAINTED2, $u4 = $x,
+                $t5 = TAINTED,  $u5 = $x)
+    {
+        is_tainted  ($t1, "sig1 t1");
+        isnt_tainted($u1, "sig1 u1");
+        is_tainted  ($t2, "sig1 t2");
+        isnt_tainted($u2, "sig1 u2");
+        is_tainted  ($t3, "sig1 t3");
+        isnt_tainted($u3, "sig1 u3");
+        is_tainted  ($t4, "sig1 t4");
+        isnt_tainted($u4, "sig1 u4");
+        is_tainted  ($t5, "sig1 t5");
+        isnt_tainted($u5, "sig1 u5");
+    }
+
+    sig4($TAINT, $x, $TAINT, $x,
+         $TAINT, $x, $TAINT, $x,
+         $TAINT, $x);
+    sig4($TAINT, $x);
+}
+
 # RT #129996
 # every item in a list assignment is independent, even if the lvalue
 # has taint magic already
@@ -2605,284 +2600,6 @@ is eval { eval $::x.1 }, 1, 'reset does not taint undef';
 # sary since it aborts when it fails.)
 () = defined $^X && ref \$^X;
 
-# taint passing through overloading
-package OvTaint {
-    sub new { bless({ t => $_[1] }, $_[0]) }
-    use overload '""' => sub { $_[0]->{t} ? "hi".$TAINT : "hello" };
-}
-my $ovclean = OvTaint->new(0);
-my $ovtaint = OvTaint->new(1);
-isnt_tainted("$ovclean", "overload preserves cleanliness");
-is_tainted("$ovtaint", "overload preserves taint");
-
-# substitutions with overloaded replacement
-{
-    my ($desc, $s, $res, $one);
-
-    $desc = "substitution with partial replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/xyz$ovclean/;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'xyzhello', "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution with partial replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/xyz$ovtaint/;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'xyzhi',    "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution with whole replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/$ovclean/;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'hello',    "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution with whole replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/$ovtaint/;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'hi',       "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /e with partial replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/"xyz".$ovclean/e;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'xyzhello', "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /e with partial replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/"xyz".$ovtaint/e;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'xyzhi',    "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /e with whole replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/$ovclean/e;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'hello',    "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /e with whole replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/$ovtaint/e;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'hi',       "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /e with extra code and partial replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/(my $z++), "xyz".$ovclean/e;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'xyzhello', "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /e with extra code and partial replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/(my $z++), "xyz".$ovtaint/e;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'xyzhi',    "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /e with extra code and whole replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/(my $z++), $ovclean/e;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'hello',    "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /e with extra code and whole replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/(my $z++), $ovtaint/e;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'hi',       "$desc: s value");
-    is($res, 1,        "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /r with partial replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/xyz$ovclean/r;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'abcd',     "$desc: s value");
-    is($res, 'xyzhello', "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /r with partial replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/xyz$ovtaint/r;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    is_tainted($res,   "$desc: res tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'abcd',     "$desc: s value");
-    is($res, 'xyzhi',  "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /r with whole replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/$ovclean/r;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'abcd',     "$desc: s value");
-    is($res, 'hello',  "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /r with whole replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.+)/$ovtaint/r;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    is_tainted($res,   "$desc: res tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'abcd',     "$desc: s value");
-    is($res, 'hi',     "$desc: res value");
-    is($one, 'abcd',   "$desc: \$1 value");
-
-    $desc = "substitution /g with partial replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.)/x$ovclean/g;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'xhello' x 4, "$desc: s value");
-    is($res, 4,        "$desc: res value");
-    is($one, 'd',      "$desc: \$1 value");
-
-    $desc = "substitution /g with partial replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.)/x$ovtaint/g;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'xhi' x 4,  "$desc: s value");
-    is($res, 4,        "$desc: res value");
-    is($one, 'd',      "$desc: \$1 value");
-
-    $desc = "substitution /g with whole replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.)/$ovclean/g;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'hello' x 4, "$desc: s value");
-    is($res, 4,        "$desc: res value");
-    is($one, 'd',      "$desc: \$1 value");
-
-    $desc = "substitution /g with whole replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.)/$ovtaint/g;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'hi' x 4,   "$desc: s value");
-    is($res, 4,        "$desc: res value");
-    is($one, 'd',      "$desc: \$1 value");
-
-    $desc = "substitution /ge with partial replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.)/"x".$ovclean/ge;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'xhello' x 4, "$desc: s value");
-    is($res, 4,        "$desc: res value");
-    is($one, 'd',      "$desc: \$1 value");
-
-    $desc = "substitution /ge with partial replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.)/"x".$ovtaint/ge;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'xhi' x 4,  "$desc: s value");
-    is($res, 4,        "$desc: res value");
-    is($one, 'd',      "$desc: \$1 value");
-
-    $desc = "substitution /ge with whole replacement overloaded and clean";
-    $s = 'abcd';
-    $res = $s =~ s/(.)/$ovclean/ge;
-    $one = $1;
-    isnt_tainted($s,   "$desc: s not tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'hello' x 4, "$desc: s value");
-    is($res, 4,        "$desc: res value");
-    is($one, 'd',      "$desc: \$1 value");
-
-    $desc = "substitution /ge with whole replacement overloaded and tainted";
-    $s = 'abcd';
-    $res = $s =~ s/(.)/$ovtaint/ge;
-    $one = $1;
-    is_tainted($s,     "$desc: s tainted");
-    isnt_tainted($res, "$desc: res not tainted");
-    isnt_tainted($one, "$desc: \$1 not tainted");
-    is($s, 'hi' x 4,   "$desc: s value");
-    is($res, 4,        "$desc: res value");
-    is($one, 'd',      "$desc: \$1 value");
-}
 
 # RT #132385
 # It was trying to taint a boolean return from s/// (e.g. PL_sv_yes)

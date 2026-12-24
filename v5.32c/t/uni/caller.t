@@ -13,6 +13,7 @@ use open qw( :utf8 :std );
 plan( tests => 18 );
 
 package ｍａｉｎ;
+use Config;
 
 {
     local $@;
@@ -27,12 +28,13 @@ sub { @c = caller(0) } -> ();
 
 # Bug 20020517.003 (#9367), used to dump core
 sub ｆｏｏ { @c = caller(0) }
-# The subroutine only gets anonymised if it is relying on a real GV
-# for its name.
-() = *{"ｆｏｏ"}; # with quotes so that the op tree doesn’t reference the GV
 my $fooref = delete $ｍａｉｎ::{ｆｏｏ};
 $fooref -> ();
-::is( $c[3], "ｍａｉｎ::__ANON__", "deleted subroutine name" );
+if ($Config{usenamedanoncv}) {
+  ::is( $c[3], "ｍａｉｎ::ｆｏｏ@", "anonymous deleted subroutine name" );
+} else {
+  ::is( $c[3], "ｍａｉｎ::__ANON__", "anonymous deleted subroutine name" );
+}
 ::ok( $c[4], "hasargs true with deleted sub" );
 
 print "# Tests with caller(1)\n";
@@ -55,14 +57,17 @@ eval q{ ｆ() };
 ::ok( !$c[4], "hasargs false in an eval ''" );
 
 sub { ｆ() } -> ();
-::is( $c[3], "ｍａｉｎ::__ANON__", "anonymous subroutine name" );
+::is( $c[3], "ｍａｉｎ::__ANON__", "anonymous empty subroutine name" );
 ::ok( $c[4], "hasargs true with anon sub" );
 
 sub ｆｏｏ2 { ｆ() }
-() = *{"ｆｏｏ2"}; # see ｆｏｏ notes above
 my $fooref2 = delete $ｍａｉｎ::{ｆｏｏ2};
 $fooref2 -> ();
-::is( $c[3], "ｍａｉｎ::__ANON__", "deleted subroutine name" );
+if ($Config{usenamedanoncv}) {
+  ::is( $c[3], "ｍａｉｎ::ｆｏｏ2@", "anonymous deleted subroutine name" );
+} else {
+  ::is( $c[3], "ｍａｉｎ::__ANON__", "deleted subroutine name" );
+}
 ::ok( $c[4], "hasargs true with deleted sub" );
 
 sub ｐｂ { return (caller(0))[3] }

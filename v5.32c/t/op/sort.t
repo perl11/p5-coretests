@@ -7,7 +7,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 use warnings;
-plan(tests => 203);
+plan(tests => 202);
 use Tie::Array; # we need to test sorting tied arrays
 
 # these shouldn't hang
@@ -236,10 +236,10 @@ ok(($@ eq "" && "@b" eq "1 4 5 9"),'redefinition should not take effect during t
 eval { @b = sort twoface 4,1 };
 cmp_ok(substr($@,0,4), 'eq', 'good', 'twoface eval');
 
-eval <<'CODE';
-    my @result = sort main'Backwards 'one', 'two';
-CODE
-cmp_ok($@,'eq','',q(old skool package));
+#eval <<'CODE';
+#    my @result = sort main'Backwards 'one', 'two';
+#CODE
+#cmp_ok($@,'eq','',q(old skool package));
 
 eval <<'CODE';
     # "sort 'one', 'two'" should not try to parse "'one" as a sort sub
@@ -1126,7 +1126,7 @@ is $#a, 10, 'sort block modifying $a and $b';
 } "${\''}", "${\''}";
 
 package deletions {
-    @_=sort { delete $deletions::{a}; delete $deletions::{b}; 3 } 1..3;
+    @_ = sort { delete $deletions::{a}; delete $deletions::{b}; 3 } 1..3;
 }
 pass "no crash when sort block deletes *a and *b";
 
@@ -1169,9 +1169,7 @@ pass "no crash when sort block deletes *a and *b";
 
 SKIP:
 {
-    eval { require Config; 1 }
-      or skip "Cannot load Config", 1;
-    $Config::Config{ivsize} == 8
+    length(pack('j', 1)) == 8
       or skip "this test can only fail with 64-bit integers", 1;
     # sort's built-in numeric comparison wasn't careful enough in a world
     # of integers with more significant digits than NVs

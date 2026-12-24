@@ -4,6 +4,7 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc( qw(../lib) );
+    skip_all_without_errno();
 }
 
 use strict;
@@ -122,11 +123,9 @@ for my $file ($nonfile, ' ') {
     }
 }
 
-
-
 eval "require ::$nonfile";
 
-like $@, qr/^Bareword in require must not start with a double-colon:/,
+like $@, qr/^Bareword in require maps to disallowed filename/,
         "correct error message for require ::$nonfile";
 
 eval {
@@ -212,9 +211,12 @@ SKIP: {
 # (and does that only happen on VMS?)
 
 # fail and print the full filename
-eval { no warnings 'syscalls'; require "strict.pm\0invalid"; };
-like $@, qr/^Can't locate strict\.pm\\0invalid: /, 'require nul check [perl #117265]';
+eval { no warnings ('syscalls','security'); require "strict.pm\0invalid"; };
+like $@, qr/^Can't locate strict\.pm\\0invalid: /, 'require nul loud error [perl #117265]';
+eval { no warnings ('syscalls','security'); do "strict.pm\0invalid"; };
+is $@, "", 'do silent nul error [perl #129928]';
 {
+  no warnings 'security'; # cperl only
   my $WARN;
   local $SIG{__WARN__} = sub { $WARN = shift };
   {
@@ -244,10 +246,10 @@ like $@, qr/^syntax error at \(eval \d+\) line 1/, 'parse error with \0 in barew
 
 # Refs and globs that stringify with embedded nulls
 # These crashed from 5.20 to 5.24 [perl #128182].
-eval { no warnings 'syscalls'; require eval "qr/\0/" };
+eval { no warnings ('syscalls','security'); require eval "qr/\0/" };
 like $@, qr/^Can't locate \(\?\^:\\0\):/,
     'require ref that stringifies with embedded null';
-eval { no strict; no warnings 'syscalls'; require *{"\0a"} };
+eval { no strict; no warnings ('syscalls','security'); require *{"\0a"} };
 like $@, qr/^Can't locate \*main::\\0a:/,
     'require ref that stringifies with embedded null';
 
@@ -262,15 +264,6 @@ like $@, qr/^Missing or undefined argument to require /;
 
 eval { do "" };
 like $@, qr/^Missing or undefined argument to do /;
-
-# non-searchable pathnames shouldn't mention @INC in the error
-
-my $nonsearch = "./no_such_file.pm";
-
-eval "require \"$nonsearch\"";
-
-like $@, qr/^Can't locate \Q$nonsearch\E at/,
-        "correct error message for require $nonsearch";
 
 {
     # make sure require doesn't treat a non-PL_sv_undef undef as

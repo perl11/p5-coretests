@@ -467,7 +467,7 @@ SKIP: {
 }
 
 {
-    eval {utf8::encode("£")};
+    eval {utf8::encode("Â£")};
     like($@, qr/^Modification of a read-only value attempted/,
 	 "utf8::encode should refuse to touch read-only values");
 }

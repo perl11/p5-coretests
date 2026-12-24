@@ -4,11 +4,11 @@
 # (including weird syntax errors)
 
 BEGIN {
-    @INC = qw(. ../lib);
+    unshift @INC, qw(. ../lib);
     chdir 't' if -d 't';
 }
 
-print "1..188\n";
+print "1..224\n";
 
 sub failed {
     my ($got, $expected, $name) = @_;
@@ -222,6 +222,7 @@ EOF
 # tests for "Bad name"
 eval q{ foo::$bar };
 like( $@, qr/Bad name after foo::/, 'Bad name after foo::' );
+# reenabled with v5.28.1c
 eval q{ foo''bar };
 like( $@, qr/Bad name after foo'/, 'Bad name after foo\'' );
 
@@ -302,11 +303,11 @@ like($@, qr/BEGIN failed--compilation aborted/, 'BEGIN 7' );
   # check both the specific case in the ticket, and a few other paths into
   # S_scan_ident()
   # simplify long ids
-  my $x100 = "x" x 256;
-  my $xFE = "x" x 254;
-  my $xFD = "x" x 253;
-  my $xFC = "x" x 252;
-  my $xFB = "x" x 251;
+  my $x100 = "x" x 1024;
+  my $xFE = "x" x 1022;
+  my $xFD = "x" x 1021;
+  my $xFC = "x" x 1020;
+  my $xFB = "x" x 1019;
 
   eval qq[ \$#$xFB ];
   is($@, "", "251 character \$# sigil ident ok");
@@ -336,12 +337,14 @@ like($@, qr/BEGIN failed--compilation aborted/, 'BEGIN 7' );
   eval qq[ for $xFC ];
   like($@, qr/Missing \$ on loop variable/,
        "252 char id ok, but a different error");
-  eval qq[ for $xFD; ];
+  eval qq[ for my $xFD; ];
+  like($@, qr/Identifier too long/, "too long type in for ctx");
+  eval qq[ for my \$$xFD; ];
   like($@, qr/Identifier too long/, "too long id in for ctx");
 
   # the specific case from the ticket
-  my $x = "x" x 257;
-  eval qq[ for $x ];
+  my $x = "x" x 1025;
+  eval qq[ for my $x ];
   like($@, qr/Identifier too long/, "too long id ticket case");
 }
 
@@ -354,10 +357,20 @@ like($@, qr/BEGIN failed--compilation aborted/, 'BEGIN 7' );
 }
 
 # [perl #113016] CORE::print::foo
-sub CORE'print'foo { 43 } # apostrophes intentional; do not tempt fate
-sub CORE'foo'bar { 43 }
-is CORE::print::foo, 43, 'CORE::print::foo is not CORE::print ::foo';
-is scalar eval "CORE::foo'bar", 43, "CORE::foo'bar is not an error";
+# Disabled with PERL_NO_QUOTE_PKGSEPERATOR
+if ($] < 5.025002) {
+  eval q(sub CORE'print'foo { 43 } # apostrophes intentional; do not tempt fate
+         sub CORE'foo'bar { 43 });
+  is CORE::print::foo, 43, 'CORE::print::foo is not CORE::print ::foo';
+  is scalar eval "CORE::foo'bar", 43, "CORE::foo'bar is not an error";
+} else {
+  #eval q(sub CORE'print'foo { 43 } # apostrophes intentional; do not tempt fate
+  #       sub CORE'foo'bar { 43 });
+  #is CORE::print::foo, 43, 'CORE::print::foo is not CORE::print ::foo';
+  is(1,1, "SKIP sub CORE'print'foo");
+  eval "CORE::foo'bar";
+  like($@, qr/CORE::foo is not a keyword/, "CORE::foo is not a keyword");
+}
 
 # bug #71748
 eval q{
@@ -376,7 +389,7 @@ eval '@A =~ s/a/b/; # compilation error
       sub rua;
       sub toru ($);
       sub wha :lvalue;
-      sub rima ($%&*$&*\$%\*&$%*&) :method;
+      sub rima ($%&*$&*\$%*&$%*&) :method;
       sub ono :lvalue { die }
       sub whitu (_) { die }
       sub waru ($;) :method { die }
@@ -435,8 +448,13 @@ eval 's/${<<END}//';
 eval 's//${<<END}/';
 print "ok ", ++$test, " - unterminated here-docs in s/// in string eval\n";
 
-sub 'Hello'_he_said (_);
-is prototype "Hello::_he_said", '_', 'initial tick in sub declaration';
+# Disabled with PERL_NO_QUOTE_PKGSEPERATOR
+if ($] < 5.025002) {
+  eval q(sub 'Hello'_he_said (_););
+  is prototype "Hello::_he_said", '_', 'initial tick in sub declaration';
+} else {
+  print "ok ", ++$test, " - SKIP sub 'Hello'_he_said; disabled\n";
+}
 
 {
     my @x = 'string';
@@ -456,15 +474,20 @@ $pkg = 3;
 is $pkg, 3, '[perl #114942] for my $foo()){} $foo';
 
 # Check that format 'Foo still works after removing the hack from
-# force_word
+# force_word.
+# Disabled with PERL_NO_QUOTE_PKGSEPERATOR
 $test++;
-format 'one =
-ok @<< - format 'foo still works
+if ($] < 5.025002) {
+  eval q(format 'one =
+    ok @<< - format 'foo still works
 $test
 .
 {
     local $~ = "one";
     write();
+});
+} else {
+    print "ok ", $test, " - SKIP 'foo disabled\n";
 }
 
 $test++;
@@ -492,16 +515,40 @@ eval 'Fooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
     .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
     .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
     .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+    .'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
     .'ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo';
 like $@, "^Identifier too long at ", 'ident buffer overflow';
 
 eval 'for my a1b $i (1) {}';
 # ng: 'Missing $ on loop variable'
-like $@, "^No such class a1b at ", 'TYPE of my of for statement';
+like $@, "^No such class a1b at ", 'Wrong TYPE of my of for statement';
+
+{
+    eval q[ %MyType::; for my MyType $x (1){}; ];
+    is($@, '', "Known TYPE in for statement");
+    eval q[ for state $x (1){}; ];
+    like($@, qr/Missing \$ on loop variable/, "no state var in for statement");
+    eval q[ for our $x (1){}; ];
+    is($@, '', "our var in for statement");
+}
 
 eval 'method {} {$_,undef}';
 like $@, qq/^Can't call method "method" on unblessed reference at /,
      'method BLOCK {...} does not try to disambiguate';
+eval 'method x () {undef}';
+like $@, qr/^Can declare method &x only within a class at /,
+  'method now a keyword, declaration only valid within classes';
 
 eval '#line 1 maggapom
       if ($a>3) { $a ++; }
@@ -512,7 +559,7 @@ is $@, "Illegal division by zero at maggapom line 2.\n",
 # parentheses needed for this to fail an assertion in S_maybe_multideref
 is +(${[{a=>214}]}[0])->{a}, 214, '($array[...])->{...}';
 
-# This used to fail an assertion because of the OPf_SPECIAL flag on an
+# This used to fail an assertion because of the OPf_SPECIAL flag on anb
 # OP_GV that started out as an OP_CONST.  No test output is necessary, as
 # successful parsing is sufficient.
 sub FILE1 () { 1 }
@@ -543,7 +590,7 @@ eval "grep+grep";
 # Used to crash [perl #125679]
 eval 'BEGIN {$^H=-1} \eval=time';
 
-# Used to fail an assertion [perl #129073]
+# Used to fail an assertion [perl #129073], perl5 only.
 {
  local $SIG{__WARN__} = sub{};
  eval '${p{};sub p}()';
@@ -554,6 +601,91 @@ eval 'BEGIN {$^H=-1} \eval=time';
 
 eval 'qq{@{0]}${}},{})';
 is(1, 1, "RT #124207");
+
+# TR39 invisible unicode chars should be forbidden in identifiers.
+# Some of them have wrong ID_Continue properties upstream.
+# E.g. https://www.reddit.com/r/ProgrammerHumor/comments/4on81i/til_c_allows_u200b_zero_width_space_in_identifiers/
+
+eval 'no strict "refs"; ${"a\x{200b}b"} = 1;'; # allowed
+is($@, '', "zero width space in no strict refs");
+eval 'no utf8; $a​b == 2;'; # forbidden 200b
+like($@, qr/^\QUnrecognized character \xE2; marked by <-- HERE after /,
+     "\\x200b (no utf8) zero width space forbidden in identifiers");
+eval 'use utf8; $a​b == 2;'; # forbidden 200b
+like($@, qr/^\QUnrecognized character \x{200b}; marked by <-- HERE after /,
+     "\\x200b zero width space forbidden in identifiers");
+eval 'use utf8; $a‌b == 2;'; # forbidden 200c
+like($@, qr/^\QUnrecognized character \x{200c}; marked by <-- HERE after /,
+     "\\x200c zero width non-joiner forbidden in identifiers");
+eval 'use utf8; $a‍b == 2;'; # forbidden 200d
+like($@, qr/^\QUnrecognized character \x{200d}; marked by <-- HERE after \E/,
+     "\\x200d zero width joiner forbidden in identifiers");
+eval 'use utf8; $a﻿b == 2;'; # forbidden feff
+like($@, qr/^\QUnrecognized character \x{feff}; marked by <-- HERE after \E/,
+     "\\xfeff zero width no-break space forbidden in identifiers");
+eval 'use utf8; $a‎b == 2;'; # forbidden 200e
+like($@, qr/^\QUnrecognized character \x{200e}; marked by <-- HERE after \E/,
+     "\\x200e left-to-right mark forbidden in identifiers");
+eval 'use utf8; $a‏b == 2;'; # forbidden 200f
+like($@, qr/^\QUnrecognized character \x{200f}; marked by <-- HERE after \E/,
+     "\\x200f right-to-left mark forbidden in identifiers");
+eval 'use utf8; $a⁠b == 2;'; # forbidden 2060
+like($@, qr/^\QUnrecognized character \x{2060}; marked by <-- HERE after \E/,
+     "\\x2060 word joiner forbidden in identifiers");
+eval 'use utf8; $a⁡b == 2;'; # forbidden 2061
+like($@, qr/^\QUnrecognized character \x{2061}; marked by <-- HERE after \E/,
+     "\\x2061 function application forbidden in identifiers");
+eval 'use utf8; $a⁢b == 2;'; # forbidden 2062
+like($@, qr/^\QUnrecognized character \x{2062}; marked by <-- HERE after \E/,
+     "\\x2062 invisible times forbidden in identifiers");
+eval 'use utf8; $a⁣b == 2;'; # forbidden 2063
+like($@, qr/^\QUnrecognized character \x{2063}; marked by <-- HERE after \E/,
+     "\\x2063 invisible seperator forbidden in identifiers");
+
+# TR36 no bidi spoofs
+# U+202E (right-to-left override), g, o, o, g, U+202C (pop directional formatting), l, e, ., c, o, m>
+eval 'use utf8; sub ‮goog‬le {}';
+like($@, qr/^\QIllegal declaration of anonymous subroutine at \E/,
+     "bidi spoof with right-to-left override and pop");
+# but via no strict 'refs' (no strict names yet) this would be allowed.
+
+# <c, a, f, e, U+0301, U+0301> Repeated combining marks, normalize or error?
+#eval 'use utf8; sub café́ {}'; # currently allowed, see #228
+
+# spoof <c, a, f, e, U+0301> normalized to <c, a, f, U+00E9>
+my $r = eval 'use utf8; sub café {1} café()';
+#was qr/^Undefined subroutine &main::caf. called at /,
+is($r, 1, "normalized unicode spoofed identifier #228 $@");
+
+if (is_miniperl and (!-f "../lib/unicore/Name.pm" or !-f "../lib/re.pm")) {
+  is 1, 1, "SKIP miniperl";
+  is 1, 1, "SKIP miniperl";
+} else {
+  eval 'use utf8; my $Γ=1; if ($Г) { print "no" }';
+  like($@, qr/Invalid script/, "Invalid mixed-scripts");
+  eval 'use utf8 qw(Greek Cyrillic); my $Γ=1; if ($Г) { print "no" }';
+  is($@, '', "declared mixed scripts #229");
+}
+
+# And now some unicode bugs: https://github.com/jagracey/Awesome-Unicode#user-content-variable-identifiers-can-effectively-include-whitespace
+# Not a space nor whitespace char, but ID_Start + ID_Continue!
+# This fails in perl5 and is a TR39 security problem.
+eval 'use utf8; $aㅤb == 2; # as cont'; # U+3164 HANGUL FILLER
+like($@, qr/^\QUnrecognized character \x{3164}; marked by <-- HERE after \E/,
+     "\\x3164 whitespace confusable as ID_Continue");
+eval 'use utf8; $ㅤab == 2; # as start'; # U+3164 HANGUL FILLER
+like($@, qr/^\QUnrecognized character \x{3164}; marked by <-- HERE after \E/,
+     "\\x3164 whitespace confusable as ID_Start");
+# Not a space nor whitespace char, but ID_Start + ID_Continue!
+eval 'use utf8; $aﾠb == 2; # as cont'; # U+ffa0 HALFWIDTH HANGUL FILLER
+like($@, qr/^\QUnrecognized character \x{ffa0}; marked by <-- HERE after \E/,
+     "\\xffa0 whitespace confusable as ID_Continue");
+eval 'use utf8; $ﾠab == 2; # as start'; # U+ffa0 HALFWIDTH HANGUL FILLER
+like($@, qr/^\QUnrecognized character \x{ffa0}; marked by <-- HERE after \E/,
+     "\\xffa0 whitespace confusable as ID_Start");
+# These are ok in emacs, and those are the ones which should be used instead.
+# according to http://www.unicode.org/L2/L2006/06310-hangul-decompose9.pdf
+# ᅟ..ᅠ HANGUL CHOSEONG FILLER..HANGUL JUNGSEONG FILLER
 
 # RT #127993 version control conflict markers
 " this should keep working
@@ -606,6 +738,35 @@ is $@, "", 'substr keys assignment';
     eval 'm(@{if(0){sub d{]]])}return';
     like $@, qr/^syntax error at \(eval \d+\) line 1, near "\{\]"/,
         'RT #130815: null pointer deref';
+}
+
+# [cperl #380] backcompat for expansion of ' to ::
+# with 5.26c "$file's" was parsed as $file . "'s".
+# since 5.28c parsed as $file's identifier.
+{
+  my ($file,@file) = ("test", "a", "b");
+  my %file = ("test" => "a");
+  is("$file's test", " test", "accept quote in SCALAR identifier #380"); # i.e. $file's or $file::s ident
+  # Note that perl6 prints @file's verbatim, same as HASH. But we need to keep perl5's @ expansion.
+  is("@file's test", " test", "accept quote in ARRAY identifier");       # i.e. @file's or @file::s ident
+  is("%file's test", "%file's test", "HASH identifier not expanded");
+}
+
+# [cperl #442] in the block of a sub f(&) call ": word" of a ?: was
+# parsed as attribute list.
+{
+  sub gh442 (&) { $_[0]->() }
+  my $x = 0;
+  is(gh442 { 1 ? 1 : undef }, 1, 'cperl #442 f { 1 ? 1 : undef }');
+  is(gh442 { $x ? 2 : undef }, undef, 'cperl #442 f { $x ? 2 : undef }');
+  is(gh442 { $x ? 1 : lc "A" }, "a", 'cperl #442 f { $x ? 1 : word }');
+  is(gh442 { ($x ? 1 : undef) }, undef, 'cperl #442 f { ($x ? 1 : undef) }');
+  is(gh442 { gh442 { $x ? 1 : uc "a" } }, "A", 'cperl #442 nested f { f { ?: } }');
+  is((gh442 { 1 }) ? 2 : undef, 2, 'cperl #442 f { } ? 2 : undef');
+  is(join(",", sort { $a ? $a <=> $b : undef } 2, 1), "1,2",
+     'cperl #442 sort { ?: }');
+  is(eval 'sub { gh442 { $x ? 1 : undef } }->() // 3', 3,
+     'cperl #442 f { ?: } in anon sub');
 }
 
 # Add new tests HERE (above this line)

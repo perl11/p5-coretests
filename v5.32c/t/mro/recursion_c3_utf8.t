@@ -9,7 +9,7 @@ BEGIN {
     require './test.pl';
     set_up_inc('../lib');
 }
-use utf8;
+use utf8 qw( Katakana Runic );
 use open qw( :utf8 :std );
 
 plan(skip_all => "Your system has no SIGALRM") if !exists $SIG{ALRM};

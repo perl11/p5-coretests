@@ -10,7 +10,7 @@ BEGIN {
 # functions imported from t/test.pl or Test::More, as those programs/libraries
 # use operators which are what is being tested in this file.
 
-print "1..186\n";
+print "1..300\n";
 
 sub try ($$$) {
    print +($_[1] ? "ok" : "not ok") . " $_[0] - $_[2]\n";
@@ -40,10 +40,29 @@ sub tryeq_sloppy ($$$$) {
 }
 
 my $T = 1;
-tryeq $T++,  13 %  4, 1, 'modulo: positive positive';
-tryeq $T++, -13 %  4, 3, 'modulo: negative positive';
-tryeq $T++,  13 % -4, -3, 'modulo: positive negative';
-tryeq $T++, -13 % -4, -1, 'modulo: negative negative';
+tryeq $T++,  13 %  4, 1,  'i_modulo: positive positive';
+tryeq $T++, -13 % -4, -1, 'i_modulo: negative negative';
+# incompatibilty warning with negative args:
+# with use integer % uses the proper libc module function result, without
+# it uses it's own definition of modulo:
+# If $n is negative, then $m % $n is $m minus the smallest multiple of
+# $n that is not less than $m (that is, the result will be less than or equal to zero).
+# with perl5:
+#tryeq $T++, -13 %  4, 3, 'modulo: negative positive (perl5 specific)';
+#tryeq $T++,  13 % -4, -3, 'modulo: positive negative (perl5 specific)';
+# with typed cperl, the int constants promote modulo to i_modulo which uses the libc
+# functionality:
+tryeq $T++, -13 %  4, -1, 'i_modulo: negative positive (cperl specific)';
+tryeq $T++,  13 % -4, 1,  'i_modulo: positive negative (cperl specific)';
+
+my ($a,$b) = (-13, 4);
+tryeq $T++, $a %  $b, 3, 'modulo: negative positive';
+($a,$b) = (13, -4);
+tryeq $T++, $a % $b, -3,  'modulo: positive negative';
+($a,$b) = (13, 4);
+tryeq $T++, $a % $b, 1,  'modulo: positive positive';
+($a,$b) = (-13, -4);
+tryeq $T++, $a % $b, -1,  'modulo: negative negative';
 
 # Give abs() a good work-out before using it in anger
 tryeq $T++, abs(0), 0, 'abs(): 0 0';
@@ -76,12 +95,14 @@ try $T++, abs(-13e21 % -4e21 - -1e21) < $limit, 'abs() for floating point';
 tryeq $T++, 4063328477 % 65535, 27407, 'UV behaves properly: modulo';
 tryeq $T++, 4063328477 % 4063328476, 1, 'UV behaves properly: modulo';
 tryeq $T++, 4063328477 % 2031664238, 1, 'UV behaves properly: modulo';
-tryeq $T++, 2031664238 % 4063328477, 2031664238,
+# problematic with 32bit as typed constants. so untype it.
+$a = 2031664238;
+tryeq $T++, $a % 4063328477, 2031664238,
     'UV behaves properly: modulo';
 
 tryeq $T++, 2147483647 + 0, 2147483647,
     'trigger wrapping on 32 bit IVs and UVs';
-
+# 32bit only:
 tryeq $T++, 2147483647 + 1, 2147483648, 'IV + IV promotes to UV';
 tryeq $T++, 2147483640 + 10, 2147483650, 'IV + IV promotes to UV';
 tryeq $T++, 2147483647 + 2147483647, 4294967294, 'IV + IV promotes to UV';
@@ -95,6 +116,9 @@ tryeq $T++, -1 + 2147483648, 2147483647, 'IV + UV promotes to IV';
 tryeq $T++, -10 + 4294967294, 4294967284, 'IV + UV promotes to IV';
 tryeq $T++, -2147483648 + -2147483648, -4294967296, 'IV + IV promotes to NV';
 tryeq $T++, -2147483640 + -10, -2147483650, 'IV + IV promotes to NV';
+
+tryeq $T++, 9223372036854775806 + 9223372036854775806, 18446744073709551612, 'IV64 + IV64 promotes to UV';
+tryeq_sloppy $T++, 9223372036854775806 + 18446744073709551614, 2.76701161105643e+19, 'IV64 + UV64 promotes to NV';
 
 # Hmm. Do not forget the simple stuff
 # addition
@@ -141,7 +165,7 @@ tryeq $T++, 2147483648 - 2147483650, -2, 'UV - UV promote to IV';
 tryeq $T++, 2000000000 - 4000000000, -2000000000, 'IV - UV promote to IV';
 
 # No warnings should appear;
-my $a;
+$a = 0;
 $a += 1;
 tryeq $T++, $a, 1, '+= with positive';
 undef $a;
@@ -466,11 +490,14 @@ unless ($Config{d_double_style_ieee}) {
 for (1..8) { print "ok ", $T++, " # SKIP -- not IEEE\n" }
 } else {
 try $T++,  0.153e-305 != 0.0,              '0.153e-305';
+
+# the next 5 need v5.20
 try $T++,  0.1530e-305 != 0.0,             '0.1530e-305';
 try $T++,  0.15300e-305 != 0.0,            '0.15300e-305';
 try $T++,  0.153000e-305 != 0.0,           '0.153000e-305';
 try $T++,  0.1530000e-305 != 0.0,          '0.1530000e-305';
 try $T++,  0.1530001e-305 != 0.0,          '0.1530001e-305';
+
 try $T++,  1.17549435100e-38 != 0.0,       'min single';
 # For flush-to-zero systems this may flush-to-zero, see PERL_SYS_FPU_INIT
 try $T++,  2.2250738585072014e-308 != 0.0, 'min double';
@@ -491,3 +518,50 @@ tryeq $T++, -0x80000000 /  0x80000000, -1, 'IV_MIN / (IV_MAX+1)';
 tryeq $T++,  0x80000000 / -1, -0x80000000, '(IV_MAX+1) / -1';
 tryeq $T++,           0 % -0x80000000,  0, '0 % IV_MIN';
 tryeq $T++, -0x80000000 % -0x80000000,  0, 'IV_MIN % IV_MIN';
+
+# [cperl #2] IV/UV edge cases at the IV and UV limits, with IV/UV args,
+# string args and constant folded (the overflow builtins on 32bit and 64bit)
+{
+    my %n = ~0 > 4294967295
+      ? (U => '18446744073709551615', U1 => '18446744073709551614',
+         H => '9223372036854775808',  I  => '9223372036854775807',
+         M => '-9223372036854775808', mI => '-9223372036854775807',
+         Up1 => '1.84467e+19', mU => '-1.84467e+19', Mm1 => '-9.22337e+18')
+      : (U => '4294967295', U1 => '4294967294',
+         H => '2147483648', I  => '2147483647',
+         M => '-2147483648', mI => '-2147483647',
+         Up1 => '4.29497e+09', mU => '-4.29497e+09', Mm1 => '-2.14748e+09');
+    my %op = ('+' => sub { $_[0] + $_[1] },
+              '-' => sub { $_[0] - $_[1] },
+              '*' => sub { $_[0] * $_[1] });
+    # left op right = result, as %g if overflowed to NV
+    for my $case (
+        [qw(U + -1 U1)], [qw(-1 + U U1)], [qw(H + -1 I)], [qw(-1 + H I)],
+        [qw(H + M 0)],   [qw(M + H 0)],   [qw(U + M I)],  [qw(M + U I)],
+        [qw(0 + U U)],   [qw(U + 0 U)],   [qw(I + 1 H)],  [qw(1 + I H)],
+        [qw(U + 1 Up1)], [qw(M + -1 Mm1)], [qw(-1 + M Mm1)],
+        [qw(U - U 0)],   [qw(H - 1 I)],   [qw(1 - H mI)], [qw(U - H I)],
+        [qw(M - M 0)],   [qw(-1 - M I)],  [qw(0 - M H)],  [qw(-1 - U mU)],
+        [qw(M - 1 Mm1)],
+        [qw(H * -1 M)],  [qw(-1 * H M)],  [qw(M * -1 H)], [qw(-1 * M H)],
+        [qw(U * 1 U)],   [qw(1 * U U)],   [qw(I * 2 U1)], [qw(U * 0 0)],
+        [qw(-1 * -1 1)], [qw(U * -1 mU)], [qw(-1 * U mU)], [qw(M * 2 mU)])
+    {
+        my ($l, $op, $r, $want) = map { exists $n{$_} ? $n{$_} : $_ } @$case;
+        my $name = "@$case";
+        for my $how ('iv', 'pv', 'const') {
+            my $got;
+            if ($how eq 'iv') {
+                my ($x, $y) = (int $l, int $r); # IOK, IsUV if > IV_MAX
+                $got = $op{$op}->($x, $y);
+            } elsif ($how eq 'pv') {
+                $got = $op{$op}->("$l", "$r");
+            } else {
+                $got = eval "($l) $op ($r)";
+            }
+            $got = sprintf "%g", $got if $want =~ /e/;
+            print "not "x($got ne $want), "ok ", $T++,
+              " - $name ($how) # $got\n";
+        }
+    }
+}

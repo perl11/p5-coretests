@@ -5,6 +5,8 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc( '../lib' );
+    skip_all("no parent yet")
+      if is_miniperl() and !eval 'require "parent.pm"';
     plan (tests => 192); # some tests are run in BEGIN block
 }
 
@@ -204,7 +206,8 @@ END
 # can we slice ENV?
 @val1 = @ENV{keys(%ENV)};
 @val2 = values(%ENV);
-is join(':',@val1), join(':',@val2);
+# PERL_PERTURB_KEYS_TOP changes the order, so sort it
+is join(':',sort @val1), join(':',sort @val2);
 cmp_ok @val1, '>', 1;
 
 # deleting $::{ENV}
@@ -643,6 +646,8 @@ is ${^LAST_FH}, undef, '${^LAST_FH} is undef when PL_last_in_gv is NULL';
 
 # all of these would set PL_last_in_gv to a non-GV which would
 # assert when referenced by the magic for ${^LAST_FH}.
+# Instead it should act like <$0> which NULLs PL_last_in_gv and the magic
+# returns that as undef.
 # The approach to fixing this has changed (#128263), but it's still useful
 # to check each op.
 for my $code ('tell $0', 'sysseek $0, 0, 0', 'seek $0, 0, 0', 'eof $0') {
@@ -683,14 +688,11 @@ is ${^MPEN}, undef, '${^MPEN} starts undefined';
 # This one used to croak due to that missing break:
 is ++${^MPEN}, 1, '${^MPEN} can be incremented';
 
-{
-    no warnings 'deprecated';
-    eval { ${^E_NCODING} = 1 };
-    is $@, "", 'Setting ${^E_NCODING} does nothing';
-    $_ = ${^E_NCODING};
-    pass('can read ${^E_NCODING} without blowing up');
-    is $_, 1, '${^E_NCODING} is whatever it was set to';
-}
+eval { ${^E_NCODING} = 1 };
+like $@, qr/^Modification of a /, 'Setting ${^E_NCODING} croaks';
+$_ = ${^E_NCODING};
+pass('can read ${^E_NCODING} without blowing up');
+is $_, undef, '${^E_NCODING} is undef';
 
 {
     my $warned = 0;

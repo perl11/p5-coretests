@@ -163,7 +163,7 @@ for(1+2) {
 # We hide the implementation detail that qq "foo" is implemented using
 # constant folding.
 eval { ${\"hello\n"}++ };
-print "not " unless $@ =~ "Modification of a read-only value attempted at";
+print "not " unless $@ =~ /Modification of a read-only value attempted/;
 print "ok ", ++$test, " - qq with no vars is a constant\n";
 
 # [perl #119501]
@@ -177,7 +177,7 @@ is "@values", "4 4",
     my $w;
     local $SIG{__WARN__} = sub { ++$w };
     () = 1 + u;
-    is $w, 1, '1+undef_constant is not folded outside warninsg scope';
+    is $w, 1, '1+undef_constant is not folded outside warnings scope';
     BEGIN { $^W = 1 }
 }
 

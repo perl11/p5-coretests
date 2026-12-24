@@ -6,7 +6,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan(tests => 62);
+plan(tests => 67);
 
 sub empty_sub {}
 
@@ -392,14 +392,30 @@ sub curpm {
 "a" =~ /(.)/;
 is(curpm(), 'c', 'return and PL_curpm');
 
-sub rt_129916 { 42 }
+# when a sub has my(...)=@_ replaced with an OP_SIGNATURE, make sure
+# it handles odd-numbered hash assignments correctly
+{
+    sub fake_sig {
+        my ($a, %h) = @_;
+        "$a:" . join('-', map $_ // 'undef', %h);
+    }
+    my $w = '';
+    local $SIG{__WARN__} = sub { $w .= $_[0] };
+    is fake_sig(1,"foo"), "1:foo-undef",
+            "fake sig shouldnt croak on odd hash assign";
+    like $w, qr/Odd number of elements in hash assignment/,
+            "fake sig should warn on odd hash assign";
+}
+
+my $lex = 42;
+sub rt_129916 { $lex }
 is ref($main::{rt_129916}), 'CODE', 'simple sub stored as CV in stash (main::)';
 {
     package RT129916;
-    sub foo { 42 }
+    sub foo { $lex }
 }
 {
-    local $::TODO = "disabled for now";
+    local $::TODO = "disabled for now [perl #129916]";
     is ref($RT129916::{foo}), 'CODE', 'simple sub stored as CV in stash (non-main::)';
 }
 
@@ -411,6 +427,23 @@ SKIP: {
     $_[1] = 1;
     &XS::APItest::unshift_and_set_defav;
     is "@_", "42 43 1"
+}
+
+# [cperl #360] A CV in @_, as with Coro, passes through block and sub
+# exits. A block with local is a real scope, as all blocks with -d or -T.
+SKIP: {
+    skip "no XS::APItest on miniperl", 3 if is_miniperl;
+    skip "XS::APItest not available", 3 if ! eval { require XS::APItest };
+    sub cperl360 { "cperl360(@_)" }
+    is XS::APItest::call_with_referent(sub { &{ local $::cperl360; +shift } },
+                                       \&cperl360, 1),
+       "cperl360(1)", 'CV through a block exit';
+    is XS::APItest::call_with_referent(sub { &{ (sub { shift })->(shift) } },
+                                       \&cperl360, 2),
+       "cperl360(2)", 'CV through a sub exit';
+    is XS::APItest::call_with_referent(sub { &{ (eval { shift }) } },
+                                       \&cperl360, 3),
+       "cperl360(3)", 'CV through an eval exit';
 }
 
 # [perl #129090] Crashes and hangs

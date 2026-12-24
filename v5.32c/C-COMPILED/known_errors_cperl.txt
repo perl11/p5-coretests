@@ -48,46 +48,12 @@ comp/require.t               PLAN      Plan was valid
 comp/uproto.t                TESTS     Test results:
 io/open.t                    TESTS     Test results:
 io/pipe.t                    TESTS     Test results:
-mro/basic_01_c3_utf8.t       COMPAT    cperl -c: Invalid script Myanmar in identifier
-mro/basic_01_dfs_utf8.t      COMPAT    cperl -c: Invalid script Myanmar in identifier
-mro/basic_02_c3_utf8.t       COMPAT    cperl -c: Invalid script Devanagari in identifier
-mro/basic_02_dfs_utf8.t      COMPAT    cperl -c: Invalid script Devanagari in identifier
-mro/basic_03_c3_utf8.t       COMPAT    cperl -c: Invalid script Devanagari in identifier
-mro/basic_03_dfs_utf8.t      COMPAT    cperl -c: Invalid script Devanagari in identifier
-mro/basic_04_c3_utf8.t       COMPAT    cperl -c: Invalid script Runic in identifier
-mro/basic_04_dfs_utf8.t      COMPAT    cperl -c: Invalid script Runic in identifier
-mro/basic_05_c3_utf8.t       COMPAT    cperl -c: Invalid script Myanmar in identifier
-mro/basic_05_dfs_utf8.t      COMPAT    cperl -c: Invalid script Myanmar in identifier
-mro/basic_utf8.t             COMPAT    cperl -c: Invalid script Runic in identifier
 mro/c3_with_overload.t       TESTS     Test results:
 mro/c3_with_overload_utf8.t  TESTS     Test results:
-mro/complex_c3_utf8.t        COMPAT    cperl -c: Invalid script Canadian_Aboriginal in identifier
-mro/complex_dfs_utf8.t       COMPAT    cperl -c: Invalid script Canadian_Aboriginal in identifier
-mro/dbic_c3_utf8.t           COMPAT    cperl -c: Invalid script Katakana in identifier
-mro/dbic_dfs_utf8.t          COMPAT    cperl -c: Invalid script Katakana in identifier
-mro/isa_aliases_utf8.t       COMPAT    cperl -c: Invalid script Hangul in identifier
-mro/isa_c3_utf8.t            COMPAT    cperl -c: Invalid script Cyrillic in identifier
-mro/isa_dfs_utf8.t           COMPAT    cperl -c: Invalid script Cyrillic in identifier
 mro/isarev.t                 TESTS     Test results:
-mro/isarev_utf8.t            COMPAT    cperl -c: Invalid script Cyrillic in identifier
-mro/method_caching_utf8.t    COMPAT    cperl -c: Invalid script Mandaic in identifier
-mro/next_edgecases_utf8.t    COMPAT    cperl -c: Invalid script Gujarati in identifier
-mro/next_goto_utf8.t         COMPAT    cperl -c: Invalid script Canadian_Aboriginal in identifier
-mro/next_inanon_utf8.t       COMPAT    cperl -c: Invalid script Canadian_Aboriginal in identifier
-mro/next_ineval_utf8.t       COMPAT    cperl -c: Invalid script Lao in identifier
-mro/next_method_utf8.t       COMPAT    cperl -c: Invalid script Hangul in identifier
-mro/next_NEXT_utf8.t         COMPAT    cperl -c: Invalid script Kannada in identifier
-mro/next_skip_utf8.t         COMPAT    cperl -c: Invalid script Myanmar in identifier
 mro/overload_c3.t            TESTS     Test results:
-mro/overload_c3_utf8.t       COMPAT    cperl -c: Invalid script Tai_Viet in identifier
 mro/overload_dfs.t           TESTS     Test results:
 mro/package_aliases.t        PLAN      Plan was valid
-mro/package_aliases_utf8.t   COMPAT    cperl -c: Invalid script Bopomofo in identifier
-mro/pkg_gen_utf8.t           COMPAT    cperl -c: Invalid script Hangul in identifier
-mro/recursion_c3_utf8.t      COMPAT    cperl -c: Invalid script Runic in identifier
-mro/recursion_dfs_utf8.t     COMPAT    cperl -c: Invalid script Runic in identifier
-mro/vulcan_c3_utf8.t         COMPAT    cperl -c: Invalid script Canadian_Aboriginal in identifier
-mro/vulcan_dfs_utf8.t        COMPAT    cperl -c: Invalid script Canadian_Aboriginal in identifier
 op/anonconst.t               TESTS     Test results:
 op/attrhand.t                PLAN      Plan was valid
 op/attrproto.t               PLAN      Plan was valid
@@ -197,22 +163,12 @@ re/uniprops07.t              PLAN      Plan was valid
 re/uniprops08.t              PLAN      Plan was valid
 re/uniprops09.t              PLAN      Plan was valid
 re/uniprops10.t              PLAN      Plan was valid
-uni/attrs.t                  COMPAT    cperl -c: Invalid script Hangul in identifier
-uni/bless.t                  COMPAT    cperl -c: Invalid script Kannada in identifier
 uni/caller.t                 TESTS     Test results:
 uni/class.t                  PLAN      Plan was valid
 uni/fold.t                   TESTS     Test results:
-uni/goto.t                   COMPAT    cperl -c: Invalid script Hiragana in identifier
 uni/greek.t                  PLAN      Plan was valid
-uni/gv.t                     COMPAT    cperl -c: Invalid script Runic in identifier
 uni/latin2.t                 PLAN      Plan was valid
-uni/method.t                 COMPAT    cperl -c: Invalid script Thai in identifier
 uni/opcroak.t                TESTS     Test results:
-uni/package.t                COMPAT    cperl -c: Invalid script Thai in identifier
-uni/parser.t                 COMPAT    cperl -c: Invalid script Cyrillic in identifier
-uni/readline.t               COMPAT    cperl -c: Invalid script Georgian in identifier
-uni/select.t                 COMPAT    cperl -c: Invalid script Runic in identifier
-uni/stash.t                  COMPAT    cperl -c: Invalid script Vai in identifier
 uni/tr_utf8.t                SIG       Exit signal is 134 
 uni/universal.t              PLAN      Plan was valid
 uni/variables.t              PLAN      Plan was valid

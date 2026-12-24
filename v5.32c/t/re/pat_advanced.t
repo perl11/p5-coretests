@@ -789,12 +789,12 @@ sub run_tests {
     }
 
     {
-        package Str;
+        package String;
         use overload q /""/ => sub {${$_ [0]};};
         sub new {my ($c, $v) = @_; bless \$v, $c;}
 
         package main;
-        $_ = Str -> new ("a\x{100}/\x{100}b");
+        $_ = String -> new ("a\x{100}/\x{100}b");
         ok join (":", /\b(.)\x{100}/g) eq "a:/", "re_intuit_start and PL_bostr";
     }
 
@@ -1152,15 +1152,16 @@ sub run_tests {
 
     {
         my @ary = (
-            pack('U', 0x00F1), # n-tilde
-            '_'.pack('U', 0x00F1), # _ + n-tilde
-            'c'.pack('U', 0x0327),        # c + cedilla
-            pack('U*', 0x00F1, 0x0327),# n-tilde + cedilla
-            pack('U', 0x0391),            # ALPHA
-            pack('U', 0x0391).'2',        # ALPHA + 2
-            pack('U', 0x0391).'_',        # ALPHA + _
+            pack('U', 0x00F1), 		# n-tilde
+            '_'.pack('U', 0x00F1), 	# _ + n-tilde
+            'c'.pack('U', 0x0327),      # c + cedilla       -> normalized
+            pack('U*', 0x00F1, 0x0327),	# n-tilde + cedilla -> normalized
+            pack('U', 0x0391),          # ALPHA
+            pack('U', 0x0391).'2',      # ALPHA + 2
+            pack('U', 0x0391).'_',      # ALPHA + _
         );
 
+        my %TODO = ('c'.pack('U', 0x0327) => 1,  pack('U*', 0x00F1, 0x0327) => 1);
         for my $uni (@ary) {
             my ($r1, $c1, $r2, $c2) = eval qq {
                 use utf8;
@@ -1169,10 +1170,13 @@ sub run_tests {
                 scalar ("..bar bar.." =~ /(?<${uni}>bar) \\k<${uni}>/),
                         \$+{${uni}};
             };
-            ok $r1,                         "Named capture UTF (?'')";
-            ok defined $c1 && $c1 eq 'foo', "Named capture UTF \%+";
-            ok $r2,                         "Named capture UTF (?<>)";
-            ok defined $c2 && $c2 eq 'bar', "Named capture UTF \%+";
+            ok $r1, "Named capture UTF (?'')";
+            ok $r2, "Named capture UTF (?<>)";
+          TODO: {
+              todo_skip('Normalized key. [cperl #230]') if $TODO{$uni};
+              ok defined $c1 && $c1 eq 'foo', "Named capture UTF \%+";
+              ok defined $c2 && $c2 eq 'bar', "Named capture UTF \%+";
+            }
         }
     }
 
@@ -1670,8 +1674,8 @@ sub run_tests {
     {
         # Test for keys in %+ and %-
         my $message = 'Test keys in %+ and %-';
-        no warnings 'uninitialized';
-        local $_ = "abcdef";
+        no warnings 'uninitialized', 'deprecated', 'experimental::lexical_topic';
+        my $_ = "abcdef";
         /(?<foo>a)|(?<foo>b)/;
         is((join ",", sort keys %+), "foo", $message);
         is((join ",", sort keys %-), "foo", $message);
@@ -1691,7 +1695,8 @@ sub run_tests {
 
     {
         # length() on captures, the numbered ones end up in Perl_magic_len
-        local $_ = "aoeu " . uni_to_native("\xe6") . "var ook";
+        no warnings 'deprecated', 'experimental::lexical_topic';
+        my $_ = "aoeu " . uni_to_native("\xe6") . "var ook";
         /^ \w+ \s (?<eek>\S+)/x;
 
         is(length $`,      0, q[length $`]);
@@ -2561,6 +2566,29 @@ EOF
                          qr/Done/,
                          {}, "GH #17734");
     }
+    {   # perl-security#140, CVE-2023-47038 read/write past buffer end
+        fresh_perl_like('qr/\p{utf8::perl x}/',
+                        qr/Illegal user-defined property name "utf8::perl x" in regex/,
+                        {}, "perl-security#140");
+        fresh_perl_is('qr/\p{utf8::_perl_surrogate}/', "",
+                        {}, "perl-security#140");
+    }
+    SKIP: {   # GH #23388, CVE-2026-13221 trie 16-bit field overflow
+        skip "re Debug output of 17k alternatives is too slow under ASAN", 1
+          if $Config::Config{ccflags} =~ /sanitize=address/;
+        fresh_perl_is(<<~'PROG', "", {}, "Avoid trie overflow");
+            my $x = join "|", "aaa".."mzz";
+            my $y = join "|", "naa".."zzz";
+            use re 'Debug';
+            "fnord" =~ m/(?:$x)|(?:$y)/;
+            PROG
+        my $x = join "|", "aaa".."mzz";
+        my $y = join "|", "naa".."zzz";
+        ok("zzz" =~ /^(?:(?:$x)|(?:$y))\z/, "match in the second trie");
+        ok("mzz" =~ /^(?:(?:$x)|(?:$y))\z/, "match in the first trie");
+        ok("zzza" !~ /^(?:(?:$x)|(?:$y))\z/, "no false positive");
+    }
+
 
 
     # !!! NOTE that tests that aren't at all likely to crash perl should go

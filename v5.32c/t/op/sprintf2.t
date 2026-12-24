@@ -324,7 +324,6 @@ for (int(~0/2+1), ~0, "9999999999999999999") {
         $result = eval { sprintf "%$j\$s", @args; };
         like $@, qr/Integer overflow/ , "%NNN\$s where NNN=~$i";
     }
-
     is($warn, 16, "expected warnings");
     is($bad,   0, "unexpected warnings");
 }
@@ -811,6 +810,9 @@ SKIP: {
     if ($^O eq 'dec_osf') {
         skip("$^O subnormals", $skip_count);
     }
+    #if ($Config{d_cplusplus}) {
+    #    splice @subnormals, -6; # skip the last 6, returning '0x0p+0' instead
+    #}
 
     for my $t (@subnormals) {
 	# Note that "0x1p+2" is not considered numeric,
@@ -834,7 +836,12 @@ SKIP: {
                  $t->[0] eq '7e-322');
 
         my $s = sprintf($t->[1], $f);
-        is($s, $t->[2], "subnormal @$t got $s");
+        if ($s ne $t->[2] and $Config{d_cplusplus}) {
+            local $::TODO = 'C++ subnormals';
+            is($s, $t->[2], "subnormal @$t got $s");
+        } else {
+            is($s, $t->[2], "subnormal @$t got $s");
+        }
     }
 
     # [rt.perl.org #128888]
@@ -1053,18 +1060,22 @@ like sprintf("%p", 0+'NaN'), qr/^[0-9a-f]+$/, "%p and NaN";
         like $@, qr/Integer overflow/, "overflow: %*s $hex, $i";
 
         eval { my $s = sprintf '%*2$s', "abc", $i; };
-        like $@, qr/Integer overflow/, 'overflow: %*2$s';
+        like $@, qr/Integer overflow/, "overflow: %*2\$s $i";
 
         eval { my $s = sprintf '%.*s', $i, "abc"; };
-        like $@, qr/Integer overflow/, 'overflow: %.*s';
+        like $@, qr/Integer overflow/, "overflow: %.*s $i";
 
         eval { my $s = sprintf '%.*2$s', "abc", $i; };
-        like $@, qr/Integer overflow/, 'overflow: %.*2$s';
+        like $@, qr/Integer overflow/, "overflow: %.*2\$s $i";
 
         next if $i < 0;
 
         eval { my $s = sprintf "%.${i}f", 1.234 };
-        like $@, qr/Integer overflow/, 'overflow: %.NNNf';
+        if ($i >= 2147483645) {
+            like $@, qr/Integer overflow/, "overflow: %.${i}f";
+        } else {
+            like $@, qr/Too large floating point precision/, "overflow: %.${i}f";
+        }
     }
 }
 
@@ -1164,7 +1175,7 @@ foreach(
 # large sizesize needed so the STRLEN check doesn't
 if ($Config{intsize} == 4 && $Config{uvsize} > 4 && $Config{sizesize} > 4) {
     eval { my $x = sprintf("%7000000000E", 0) };
-    like($@, qr/^Numeric format result too large at /,
+    like($@, qr/^Integer overflow in format string for sprintf /,
          "croak for very large numeric format results");
 }
 

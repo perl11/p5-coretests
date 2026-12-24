@@ -12,8 +12,10 @@
 
 use Config;
 use strict;
+use Config;
+use feature 'fc';
 
-eval { require POSIX; import POSIX 'locale_h'; };
+eval { require POSIX; POSIX->import('locale_h'); };
 my $has_locale_h = ! $@;
 
 my @known_categories = ( qw(LC_ALL LC_COLLATE LC_CTYPE LC_MESSAGES LC_MONETARY
@@ -32,8 +34,7 @@ my $max_bad_category_number = -1000000;
 # Initialize this hash so that it looks like e.g.,
 #   6 => 'CTYPE',
 # where 6 is the value of &POSIX::LC_CTYPE
-my %category_name;
-my %category_number;
+my (%category_name, %category_number);
 if ($has_locale_h) {
     my $number_for_missing_category = $max_bad_category_number;
     foreach my $name (@known_categories) {
@@ -60,6 +61,10 @@ if ($has_locale_h) {
         $category_name{$number} = "$name";
         $category_number{$name} = $number;
     }
+}
+
+sub _is_miniperl {
+  return !defined &DynaLoader::boot_DynaLoader;
 }
 
 sub _my_diag($) {
@@ -210,10 +215,6 @@ sub locales_enabled(;$) {
     # khw cargo-culted the '?' in the pattern on the next line.
     return 0 if $Config{ccflags} =~ /\bD?NO_LOCALE\b/;
 
-    # If we can't load the POSIX XS module, we can't have locales even if they
-    # normally would be available
-    return 0 if ! defined &DynaLoader::boot_DynaLoader;
-
     if (! $Config{d_setlocale}) {
         return 0 if $Config{ccflags} =~ /\bD?NO_POSIX_2008_LOCALE\b/;
         return 0 unless $Config{d_newlocale};
@@ -221,11 +222,13 @@ sub locales_enabled(;$) {
         return 0 unless $Config{d_duplocale};
         return 0 unless $Config{d_freelocale};
     }
+    return 0 unless exists &DynaLoader::boot_DynaLoader; # do not die with miniperl
 
     # Done with the global possibilities.  Now check if any passed in category
     # is disabled.
 
     my $categories_ref = shift;
+    #warn "valid: @{[keys %category_name]} => @{[values %category_name]}";
     my $return_categories_numbers = 0;
     my @categories_numbers;
     my $has_LC_ALL = 0;
@@ -247,7 +250,7 @@ sub locales_enabled(;$) {
             my $number;
             if ($category_name_or_number =~ / ^ -? \d+ $ /x) {
                 $number = $category_name_or_number;
-                die "Invalid locale category number '$number'"
+                die "Invalid locale category number '$number', check your locale.h"
                     unless grep { $number == $_ } keys %category_name;
                 $name = $category_name{$number};
             }
@@ -260,7 +263,7 @@ sub locales_enabled(;$) {
                         last;
                     }
                 }
-                die "Invalid locale category name '$name'"
+                die "Invalid locale category name '$category_name_or_number', undefined POSIX::LC_$name()"
                     unless defined $number;
             }
 
@@ -404,7 +407,7 @@ sub find_locales ($;$) {
         }
         close(LOCALES);
     } else { # Final fallback.  Try our list of locales hard-coded here
-
+        unshift @INC, '.';
         # This is going to be slow.
         my @Data;
 
@@ -428,7 +431,7 @@ sub find_locales ($;$) {
             my ($locale_name, $language_codes, $country_codes, $encodings) =
                 split /:/, $line;
             _my_diag(__FILE__ . ":" . __LINE__ . ": Unexpected syntax in '$line'")
-                                                     unless defined $locale_name;
+                                                     if $line and !defined $locale_name;
             my @enc = _decode_encodings($encodings);
             foreach my $loc (split(/ /, $locale_name)) {
                 _trylocale($loc, $categories, \@Locale, $allow_incompatible);
@@ -500,7 +503,7 @@ sub is_locale_utf8 ($) { # Return a boolean as to if core Perl thinks the input
     # go through testing all the locales on the platform.
     if (CORE::fc(chr utf8::unicode_to_native(0xdf)) ne "ss") {
         if ($locale =~ /UTF-?8/i) {
-            ok (0, "Verify $locale with UTF-8 in name is a UTF-8 locale");
+            ok(0, "Verify $locale with UTF-8 in name is a UTF-8 locale");
         }
     }
     else {
@@ -522,7 +525,8 @@ sub find_utf8_ctype_locales (;$) { # Return the names of the locales that core
     return unless locales_enabled('LC_CTYPE');
 
     my $locales_ref = shift;
-    my @return;
+    my @retlist;
+    return @retlist if _is_miniperl();
 
     if (! defined $locales_ref) {
 
@@ -531,10 +535,10 @@ sub find_utf8_ctype_locales (;$) { # Return the names of the locales that core
     }
 
     foreach my $locale (@$locales_ref) {
-        push @return, $locale if is_locale_utf8($locale);
+        push @retlist, $locale if is_locale_utf8($locale);
     }
 
-    return @return;
+    return @retlist;
 }
 
 
@@ -568,19 +572,18 @@ sub find_utf8_turkic_locales (;$) {
     # Turkic LC_CTYPE.  Optional parameter is a reference to a list of locales
     # to try; if omitted, this tries all locales it can find on the platform
 
-    my @return;
-
+    my @retlist;
     return unless locales_enabled('LC_CTYPE');
 
     my $save_locale = setlocale(&POSIX::LC_CTYPE());
     foreach my $locale (find_utf8_ctype_locales(shift)) {
         use locale;
         setlocale(&POSIX::LC_CTYPE(), $locale);
-        push @return, $locale if uc('i') eq "\x{130}";
+        push @retlist, $locale if uc('i') eq "\x{130}";
     }
     setlocale(&POSIX::LC_CTYPE(), $save_locale);
 
-    return @return;
+    return @retlist;
 }
 
 sub find_utf8_turkic_locale (;$) {

@@ -6,14 +6,16 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
-    skip_all_if_miniperl("miniperl can't load attributes");
+    use Config ();
+    skip_all_if_miniperl("miniperl can't load attributes")
+      unless $Config::Config{usecperl};
 }
 
 use warnings;
 
 $SIG{__WARN__} = sub { die @_ };
 
-sub eval_ok ($;$) {
+sub eval_ok ($;@) {
     eval shift;
     is( $@, '', @_);
 }
@@ -26,6 +28,9 @@ our $anon1; eval_ok '$anon1 = sub : method { $_[0]++ }';
 eval 'sub e1 ($) : plugh ;';
 like $@, qr/^Invalid CODE attributes?: ["']?plugh["']? at/;
 
+eval 'sub e1 ($) :int ;';
+is $@, '';
+
 eval 'sub e2 ($) : plugh(0,0) xyzzy ;';
 like $@, qr/^Invalid CODE attributes: ["']?plugh\(0,0\)["']? /;
 
@@ -35,7 +40,8 @@ like $@, qr/^Unterminated attribute parameter in attribute list at \(eval \d+\) 
 eval 'sub e4 ($) : plugh + XYZZY ;';
 like $@, qr/Invalid separator character '[+]' in attribute list at/;
 
-eval_ok 'my main $x : = 0;';
+eval 'my main $x : = 0;';
+is $@, '', 'main = Int typecheck';
 eval_ok 'my $x : = 0;';
 eval_ok 'my $x ;';
 eval_ok 'my ($x) : = 0;';
@@ -48,9 +54,8 @@ eval_ok 'my ($x,$y) : ;';
 eval 'my ($x,$y) : plugh;';
 like $@, qr/^Invalid SCALAR attribute: ["']?plugh["']? at/;
 
-# bug #16080
 eval '{my $x : plugh}';
-like $@, qr/^Invalid SCALAR attribute: ["']?plugh["']? at/;
+like $@, qr/^Invalid SCALAR attribute: ["']?plugh["']? at/, 'bug #16080';
 eval '{my ($x,$y) : plugh(})}';
 like $@, qr/^Invalid SCALAR attribute: ["']?plugh\(\}\)["']? at/;
 
@@ -126,6 +131,7 @@ is "@attrs", "method";
 sub Z::MODIFY_CODE_ATTRIBUTES { (); }
 eval 'package Z; sub L { $_[0] } sub L : Z method';
 @attrs = eval 'attributes::get \&Z::L';
+# Z is handled by Z::MODIFY_CODE_ATTRIBUTES, not a cperl return type [cperl #452]
 is "@attrs", "method Z";
 
 # Begin testing attributes that tie
@@ -149,11 +155,10 @@ eval_ok '
 	my $x : TieLoop = $i;
 	$x != $i*2 and ::is $x, $i*2;
     }
-';
+', 'attributes that tie';
 
-# bug #15898
 eval 'our ${""} : foo = 1';
-like $@, qr/Can't declare scalar dereference in "our"/;
+like $@, qr/Can't declare scalar dereference in "our"/, "bug #15898";
 eval 'my $$foo : bar = 1';
 like $@, qr/Can't declare scalar dereference in "my"/;
 
@@ -393,8 +398,12 @@ is $ProtoTest::Proto, '$', 'prototypes are visible in attr handlers';
     my $w;
     local $SIG{__WARN__} = sub { $w = shift };
     attributes ->import(__PACKAGE__, \&foo, "const");
-    like $w, qr/^Useless use of attribute "const" at /,
-            'Warning for useless const via attributes.pm';
+    if ($Config::Config{usecperl}) {
+      is $w, undef, 'Builtin const via attributes.pm';
+    } else {
+      like $w, qr/^Useless use of attribute "const" at /,
+      'Warning for useless const via attributes.pm';
+    }
     $w = '';
     attributes ->import(__PACKAGE__, \&foo, "const");
     is $w, '', 'no warning for const if already applied';
@@ -407,7 +416,7 @@ is $ProtoTest::Proto, '$', 'prototypes are visible in attr handlers';
         attributes->import(shift, shift, lc shift) if $_[2]; ()
     }
     $_ = 32487;
-    my $sub = eval '+sub : Const { $_ }';
+    my $sub = eval '+sub : const { $_ }';
     ::is $w, '',
      'no warning for :const applied to closure protosub via attributes.pm';
     undef $_;
@@ -447,6 +456,32 @@ package P126257 {
     ::is $@, "", "RT 126257 sub";
 }
 
+{
+  package TestFETCH;
+  my ($class, $code);
+  sub FETCH_CODE_ATTRIBUTES { my ($class, $code) = @_; } #[cperl #147]
+  ($class, $code) = attributes::get( sub {} );
+  ::is($class, 'TestFETCH', 'FETCH_CODE_ATTRIBUTES returns pkgname');
+  ::is(ref $code, 'CODE', 'FETCH_CODE_ATTRIBUTES returns called cv');
+}
+
+CHECK: {
+  package TestFETCH;
+  my ($class, $code);
+  sub CHECK_CODE_ATTRIBUTES { my ($class, $code) = @_; }
+  ($class, $code) = attributes::get( sub {} );
+  ::is($class, 'TestFETCH', 'CHECK_CODE_ATTRIBUTES returns pkgname');
+  ::is(ref $code, 'CODE', 'CHECK_CODE_ATTRIBUTES returns called cv');
+}
+
+CHECK: {
+  package TestFETCH2;
+  my ($class, $code);
+  sub FETCH_CODE_ATTRIBUTES { my ($class, $code) = @_; }
+  ($class, $code) = attributes::get( sub {} );
+  ::is($class, 'TestFETCH2', 'CHECK_CODE_ATTRIBUTES falls back to FETCH');
+}
+
 # RT #129099
 # Setting an attribute on a BEGIN prototype causes
 #       BEGIN { require "attributes"; ... }
@@ -459,14 +494,14 @@ is runperl(
        stderr => 1,
    ),
    "OK\n",
-  'RT #129099 BEGIN';
+  'RT 129099 BEGIN :Foo';
 is runperl(
        prog => 'package Foo; sub MODIFY_CODE_ATTRIBUTES {()} '
              . 'no warnings q{prototype}; sub BEGIN() :Foo; print qq{OK\n}',
        stderr => 1,
    ),
    "OK\n",
-  'RT #129099 BEGIN()';
+  'RT 129099 BEGIN() :Foo';
 
 
 #129086
@@ -487,6 +522,79 @@ TODO: {
 EOP
     unlike($out, qr/Invalid separator character/, 'RT #3605: Errors near attribute colon need a better error message');
     is($out, '', 'RT #3605: $a ? my $var : my $othervar is perfectly valid syntax');
+}
+
+if ($Config::Config{usecperl}) {
+    # cperl only
+    my $h :const = 1;
+    sub adders () { $h + 1 } # constant-folded
+    is(adders(), 2, 'scalar :const');
+    my @h :const = (1);
+    sub addera () { $h[0] + 1 } # shaped and constant-folded
+    is(addera(), 2, 'array :const');
+    my %h :const = (a => 1);
+    sub adderh () { $h{a} + 1 } # might get constant-folded someday
+    is(adderh(), 2, 'hash :const');
+    my $hi :int :const = 1;     # constant-folded but with attributes->import
+    is($hi + 1, 2, 'scalar :int :const');
+    my @ha :int :const = (1);
+    is($ha[0] + 1, 2, 'array :int :const');
+    my @ha1 :const = (1,2,3);
+    is($ha1[0] + 1, 2, 'array :const = ()');
+    my @ha2 :const = (1..3);
+    is($ha2[0] + 1, 2, 'array :const = (..)');
+
+    our $ho :const = 1;
+    sub adderso () { $ho + 1 }
+    is(adderso, 2, 'our scalar :const');
+    our %ho :const = (a => 1);
+    sub adderho () { $ho{a} + 1 }
+    is(adderho, 2, 'our hash :const');
+    our @hoa :int :const = (1);
+    is($hoa[0] + 1, 2, 'our array :int :const');
+    our @hoa1 :const = (1,2,3);
+    is($hoa1[0] + 1, 2, 'our array :const = ()');
+    our @ho2 :const = (1..3);
+    is($ho2[0] + 1, 2, 'our array :const = (..)');
+
+    # [cperl #452] a package name attr goes first to the handler
+    fresh_perl_is(<<'EOP', "got: [Test]\n1", {},
+BEGIN { $Test::More::x = 1 }
+package Foo;
+sub MODIFY_CODE_ATTRIBUTES { my ($p,$c,@a)=@_; print "got: [@a]\n"; () }
+sub f :Test { 1 }
+print f();
+EOP
+                  'package name attr passed to MODIFY_CODE_ATTRIBUTES [cperl #452]');
+
+    my @a;
+    eval 'package Gh452Rt; sub new :Gh452Rt { bless {}, shift } 1' or die $@;
+    @a = attributes::get(\&Gh452Rt::new);
+    is("@a", "Gh452Rt", 'class name return type without handler [cperl #452]');
+
+    {
+        package Gh452Base;
+        our @seen;
+        sub MODIFY_CODE_ATTRIBUTES {
+            my ($pkg, $code, @attrs) = @_;
+            push @seen, @attrs;
+            grep { $_ ne 'Test' } @attrs;
+        }
+        package Gh452Sub;
+        our @ISA = ('Gh452Base');
+    }
+    eval 'BEGIN { $Test::More::gh452 = 1 } package Gh452Sub;
+          sub t1 :Test { 1 } sub t2 :Test :Gh452Rt { 1 } 1'
+      or die $@;
+    is("@Gh452Base::seen", "Test Test Gh452Rt",
+       'inherited handler sees the package name attrs [cperl #452]');
+    @a = attributes::get(\&Gh452Sub::t1);
+    is("@a", "", 'handled package name attr is no return type [cperl #452]');
+    @a = attributes::get(\&Gh452Sub::t2);
+    is("@a", "Gh452Rt", 'unhandled package name attr is the return type [cperl #452]');
+    eval 'package Gh452Sub; sub t3 :Gh452NoSuchPkg { 1 } 1';
+    like($@, qr/^Invalid CODE attribute: Gh452NoSuchPkg at /,
+         'unhandled attr naming no package is invalid [cperl #452]');
 }
 
 fresh_perl_is('sub dummy {} our $dummy : Dummy', <<EOS, {},

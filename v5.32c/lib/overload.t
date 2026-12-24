@@ -48,7 +48,7 @@ package main;
 
 $| = 1;
 BEGIN { require './test.pl'; require './charset_tools.pl' }
-plan tests => 5363;
+plan tests => 5364;
 
 use Scalar::Util qw(tainted);
 
@@ -1297,11 +1297,11 @@ foreach my $op (qw(<=> == != < <= > >=)) {
     # scalars or no (brought up in bug #109744)
     BEGIN { overload::constant integer => sub { "main" }; }
     eval { ${\5} = 'whatever' };
-    like $@, qr/^Modification of a read-only value attempted at /,
+    like $@, qr/^Modification of a read-only value attempted /,
 	'constant overloading makes read-only constants';
     BEGIN { overload::constant integer => sub { __PACKAGE__ }; }
     eval { ${\5} = 'whatever' };
-    like $@, qr/^Modification of a read-only value attempted at /,
+    like $@, qr/^Modification of a read-only value attempted /,
 	'... even with shared hash key scalars';
 }
 
@@ -2114,7 +2114,7 @@ fresh_perl_is
         bless my $obj = \$n, ref $self || $self;
     }
     sub str {
-        no strict qw/refs/;
+        no strict;
         my $s = "(${$_[0]} ";
         $s .= "nomethod, " if defined ${ref($_[0]).'::(nomethod'};
         my $fb = ${ref($_[0]).'::()'};
@@ -2364,14 +2364,14 @@ is eval {"$a"}, overload::StrVal($a),
 {
  package mane;
  use overload q\""\ => "bear::strength";
- use overload bool  => "bear'bouillon";
+ use overload bool  => "bear::bouillon"; # now illegal
 }
 @bear::ISA = 'food';
 sub food::strength { 'twine' }
 sub food::bouillon { 0 }
 $a = bless[], mane::;
 is eval { "$a" }, 'twine', ':: in method name' or diag $@;
-is eval { !$a  },   1,      "' in method name" or diag $@;
+is eval { !$a  }, 1,       "no ' in method name" or diag $@;
 
 # [perl #113050] Half of CPAN assumes fallback is under "()"
 {
@@ -3105,7 +3105,9 @@ package RT132801 {
     my $c;
     $c = "$a-$b";
     ::is($concat, 1, "RT #132801 concat count");
-    ::is($str,    1, "RT #132801 stringify count");
+    # the result of the concat is not stringified [perl #101640]
+    ::is($str,    0, "RT #132801 stringify count");
+    ::is(ref $c, 'RT132801', "RT #132801 concat result");
 }
 
 # General testing of optimising away OP_STRINGIFY, and whether
@@ -3125,13 +3127,13 @@ package RT132801 {
 # However, this flawed behaviour is apparently needed by at least one
 # module, and is tested for in opbasic/concat.t: see RT #124160.
 #
-# There is also a wart with the OPpTARGET_MY optimisation: specifically,
-# in $lex = "...", if $lex is a lexical var, then a chain of 2 or more
-# concats *doesn't* optimise away OP_STRINGIFY:
+# cperl fixed the wart with the OPpTARGET_MY optimisation, which
+# didn't optimise away OP_STRINGIFY in $lex = "...", if $lex is a
+# lexical var and with a chain of 2 or more concats [perl #101640]:
 #
 # $lex = "$x";        # stringifies
 # $lex = "$x$y";      # doesn't stringify
-# $lex = "$x$y$z..."; # stringifies
+# $lex = "$x$y$z..."; # doesn't stringify
 
 package Stringify {
     my $count;
@@ -3159,7 +3161,7 @@ package Stringify {
         [ 0, 'my $a .=  "$ov$x"' ],
 
         [ 0, '$pkg   =  "$ov$x$y"' ],
-        [ 1, '$lex   =  "$ov$x$y"' ],  # XXX note the anomaly
+        [ 0, '$lex   =  "$ov$x$y"' ],  # [perl #101640]
         [ 0, 'my $a  =  "$ov$x$y"' ],
         [ 0, '$pkg  .=  "$ov$x$y"' ],
         [ 0, '$lex  .=  "$ov$x$y"' ],

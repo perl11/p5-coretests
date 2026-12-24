@@ -89,6 +89,8 @@
 
     Possible precedence problem on bitwise %c operator	[Perl_ck_bitop]
 
+    Useless use of constant in list at %s() 	[newLOOPEX]
+
     Mandatory Warnings 
     ------------------
     Prototype mismatch:		[cv_ckproto]
@@ -97,6 +99,8 @@
 
     oops: oopsAV		[oopsAV]	TODO
     oops: oopsHV		[oopsHV]	TODO
+
+    Autovivified hash slice is deprecated	[newFOROP], [ck_subr]
     
 __END__
 # op.c
@@ -395,7 +399,7 @@ $a[0] ;			# OP_AELEM
 #keys %a ;		# OP_KEYS
 $a{0} ;			# OP_HELEM
 @a{0} ;			# OP_HSLICE
-unpack "a", "a" ;	# OP_UNPACK
+unpack $a, "a" ;	# OP_UNPACK
 pack $a,"" ;		# OP_PACK
 join "", @_ ;		# OP_JOIN
 (@a)[0,1] ;		# OP_LSLICE
@@ -1738,39 +1742,39 @@ Constant subroutine main::frèd redefined at - line 5.
 use warnings 'redefine' ;
 use utf8;
 use open qw( :utf8 :std );
-sub ᚠርƊ {}
-sub ᚠርƊ {}
+sub ሀርƊ {}
+sub ሀርƊ {}
 no warnings 'redefine' ;
-sub ᚠርƊ {}
+sub ሀርƊ {}
 EXPECT
-Subroutine ᚠርƊ redefined at - line 6.
+Subroutine ሀርƊ redefined at - line 6.
 ########
 # op.c
 use warnings 'redefine' ;
 use utf8;
 use open qw( :utf8 :std );
-sub ᚠርƊ () { 1 }
-sub ᚠርƊ () { 1 }
+sub ሀርƊ () { 1 }
+sub ሀርƊ () { 2 }
 no warnings 'redefine' ;
-sub ᚠርƊ () { 1 }
+sub ሀርƊ () { 3 }
 EXPECT
-Constant subroutine ᚠርƊ redefined at - line 6.
+Constant subroutine ሀርƊ redefined at - line 6.
 ########
 # op.c
 use utf8;
 use open qw( :utf8 :std );
-sub ᚠርƊ () { 1 }
-sub ᚠርƊ () { 2 }
+sub ሀርƊ () { 1 }
+sub ሀርƊ () { 2 }
 EXPECT
-Constant subroutine ᚠርƊ redefined at - line 5.
+Constant subroutine ሀርƊ redefined at - line 5.
 ########
 # op.c
 use utf8;
 use open qw( :utf8 :std );
-sub ᚠርƊ () { 1 }
-*ᚠርƊ = sub () { 2 };
+sub ሀርƊ () { 1 }
+*ሀርƊ = sub () { 2 };
 EXPECT
-Constant subroutine main::ᚠርƊ redefined at - line 5.
+Constant subroutine main::ሀርƊ redefined at - line 5.
 ########
 # OPTION regex
 sub DynaLoader::dl_error {};
@@ -1789,9 +1793,10 @@ BEGIN {
 EOC
 EXPECT
 OPTION regex
-\ASubroutine DynaLoader::dl_error redefined at \(eval 1\) line 2\.
-?(?s).*
-Subroutine DynaLoader::dl_error redefined at \(eval 2\) line 2\.
+(?s).*
+Subroutine DynaLoader::dl_error redefined, called by \(eval 1\):2 at \(eval 1\) line 2\.
+(?s).*
+Subroutine DynaLoader::dl_error redefined, called by \(eval 2\):3 at \(eval 2\) line 2\.
 ########
 # op.c
 use warnings;
@@ -1915,8 +1920,6 @@ sub bbb ($a) { 4 }
 $aaa = sub { 2 };
 $bbb = sub ($a) { 4 };
 EXPECT
-The signatures feature is experimental at - line 3.
-The signatures feature is experimental at - line 5.
 ########
 no warnings "experimental::signatures";
 use feature "signatures";
@@ -2011,6 +2014,24 @@ EXPECT
 use warnings;
 $_="3.14159";
 tr/0-9/\x{6F0}-\x{6F9}/;
+EXPECT
+########
+use warnings; no warnings 'reserved';
+label:{next(1,label)}
+EXPECT
+Useless use of constant in list at next() at - line 2.
+########
+use warnings "syntax";
+sub foo{} my %h; foo (@h{"a","b"});
+EXPECT
+No autovivification of hash slice anymore at - line 2.
+########
+use warnings;
+sub foo{} my %h; foo (@h{"a","b"});
+{
+        no warnings "syntax";
+        sub foo1{} my %h; foo1 (@h{"a","b"});
+}
 EXPECT
 ########
 # Useless use of concatenation should appear for any number of args

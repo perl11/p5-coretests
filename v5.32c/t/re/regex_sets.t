@@ -11,9 +11,8 @@ BEGIN {
     require './charset_tools.pl';
     require './loc_tools.pl';
     set_up_inc( '../lib','.','../ext/re' );
+    skip_all_without_unicode_tables();
 }
-
-skip_all_without_unicode_tables();
 
 use strict;
 use warnings;
@@ -99,6 +98,18 @@ is($@, "", 'qr/(?[ [a] ])/ can be interpolated');
 
 like("B", qr/(?[ [B] | ! ( [^B] ) ])/, "[perl #125892]");
 
+# RT #126481 !! with syntax error panics
+{
+    fresh_perl_like('no warnings "experimental::regex_sets"; qr/(?[ ! ! (\w])/',
+                    qr/^Unmatched \(/, {},
+                    'qr/(?[ ! ! (\w])/ doesnt panic');
+    # The following didn't panic before, but easy to add this here with a
+    # paren between the !!
+    fresh_perl_like('no warnings "experimental::regex_sets";qr/(?[ ! ( ! (\w)])/',
+                    qr/^Unmatched \(/, {},
+                    'qr/(?[ ! ( ! (\w)])/ neither');
+}
+
 like("a", qr/(?[ (?#comment) [a]])/, "Can have (?#comments)");
 
 if (! is_miniperl() && locales_enabled('LC_CTYPE')) {
@@ -127,8 +138,6 @@ if (! is_miniperl() && locales_enabled('LC_CTYPE')) {
 
         # These should generate warnings (the above 4 shouldn't), but like()
         # suppresses them, so the warnings tests are in t/lib/warnings/regexec
-        $^W = 0;   # Suppress the warnings that occur when run by hand with
-                   # the -w option
         like("\N{KELVIN SIGN}", $kelvin_fold,
              '(?[ \N{KELVIN SIGN} ]) matches itself under /i in C locale');
         like("K", $kelvin_fold,

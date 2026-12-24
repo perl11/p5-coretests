@@ -303,12 +303,17 @@ my @death =
  '/(?[\ |!])/' => 'Incomplete expression within \'(?[ ])\' {#} m/(?[\ |!{#}])/',    # [perl #126180]
  '/(?[()-!])/' => 'Incomplete expression within \'(?[ ])\' {#} m/(?[(){#}-!])/',    # [perl #126204]
  '/(?[!()])/' => 'Incomplete expression within \'(?[ ])\' {#} m/(?[!(){#}])/',      # [perl #126404]
- '/\w{/' => 'Unescaped left brace in regex is illegal here {#} m/\w{{#}/',
- '/\q{/' => 'Unescaped left brace in regex is illegal here {#} m/\q{{#}/',
- '/\A{/' => 'Unescaped left brace in regex is illegal here {#} m/\A{{#}/',
- '/.{, 4 }/' => 'Unescaped left brace in regex is illegal here {#} m/.{{#}, 4 }/',
- '/[x]{, 4}/'       => 'Unescaped left brace in regex is illegal here {#} m/[x]{{#}, 4}/',
- '/\p{Latin}{,4 }/' => 'Unescaped left brace in regex is illegal here {#} m/\p{Latin}{{#},4 }/',
+ #'/\N{/' => 'Missing right brace on \\N{} or unescaped left brace after \\N ... {#} m/\N{{#}/',          # [cperl #362]
+ '/\p{/' => 'Missing right brace on \\p{} {#} m/\p{{#}/',          # [cperl #362]
+ '/\P{/' => 'Missing right brace on \\P{} {#} m/\P{{#}/',          # [cperl #362]
+ '/\b{/' => 'Missing right brace on \\b{} {#} m/\b{{#}/',          # [cperl #362]
+ '/\B{/' => 'Missing right brace on \\B{} {#} m/\B{{#}/',          # [cperl #362]
+ '/\x{/' => 'Missing right brace on \\x{} {#} m/\\x{{#}/',         # [cperl #362]
+ '/\o{/' => 'Missing right brace on \\o{} {#} m/\\o{{#}/',          # [cperl #362]
+ '/\g{/' => 'Sequence \\g{... not terminated {#} m/\\g{{#}/',          # [cperl #362]
+ #'/\w{/' => 'Unescaped left brace in regex is illegal here {#} m/\w{{#}/',
+ #'/\q{/' => 'Unescaped left brace in regex is illegal here {#} m/\q{{#}/',
+ #'/\A{/' => 'Unescaped left brace in regex is illegal here {#} m/\A{{#}/',
  '/(?<=/' => 'Sequence (?... not terminated {#} m/(?<={#}/',                        # [perl #128170]
  '/\p{vertical  tab}/' => 'Can\'t find Unicode property definition "vertical  tab" {#} m/\\p{vertical  tab}{#}/', # [perl #132055]
  "/$bug133423/" => "Unexpected ']' with no following ')' in (?[... {#} m/(?[(?^:(?[\\ ]))\\]{#} |2[^^]\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80])R.\\670/",
@@ -413,18 +418,18 @@ my @death_only_under_strict = (
                       => 'Unrecognized escape \z in character class {#} m/[a\z{#}b]\x{100}/',
     '/[ab]/'          => "",
                         => 'Literal vertical space in [] is illegal except under /x {#} m/[a{#}b]/',
-    '/:{4,a}/'     => 'Unescaped left brace in regex is passed through {#} m/:{{#}4,a}/',
-                   => 'Unescaped left brace in regex is illegal here {#} m/:{{#}4,a}/',
-    '/xa{3\,4}y/'  => 'Unescaped left brace in regex is passed through {#} m/xa{{#}3\,4}y/',
-                   => 'Unescaped left brace in regex is illegal here {#} m/xa{{#}3\,4}y/',
-    '/\\${[^\\}]*}/' => 'Unescaped left brace in regex is passed through {#} m/\\${{#}[^\\}]*}/',
-                     => 'Unescaped left brace in regex is illegal here {#} m/\\${{#}[^\\}]*}/',
-    '/.{/'         => 'Unescaped left brace in regex is passed through {#} m/.{{#}/',
-                   => 'Unescaped left brace in regex is illegal here {#} m/.{{#}/',
-    '/[x]{/'       => 'Unescaped left brace in regex is passed through {#} m/[x]{{#}/',
-                   => 'Unescaped left brace in regex is illegal here {#} m/[x]{{#}/',
-    '/\p{Latin}{/' => 'Unescaped left brace in regex is passed through {#} m/\p{Latin}{{#}/',
-                   => 'Unescaped left brace in regex is illegal here {#} m/\p{Latin}{{#}/',
+    #'/:{4,a}/'     => 'Unescaped left brace in regex is passed through {#} m/:{{#}4,a}/',
+    #               => 'Unescaped left brace in regex is illegal here {#} m/:{{#}4,a}/',
+    #'/xa{3\,4}y/'  => 'Unescaped left brace in regex is passed through {#} m/xa{{#}3\,4}y/',
+    #               => 'Unescaped left brace in regex is illegal here {#} m/xa{{#}3\,4}y/',
+    #'/\\${[^\\}]*}/' => 'Unescaped left brace in regex is passed through {#} m/\\${{#}[^\\}]*}/',
+    #                 => 'Unescaped left brace in regex is illegal here {#} m/\\${{#}[^\\}]*}/',
+    #'/.{/'         => 'Unescaped left brace in regex is passed through {#} m/.{{#}/',
+    #               => 'Unescaped left brace in regex is illegal here {#} m/.{{#}/',
+    #'/[x]{/'       => 'Unescaped left brace in regex is passed through {#} m/[x]{{#}/',
+    #               => 'Unescaped left brace in regex is illegal here {#} m/[x]{{#}/',
+    #'/\p{Latin}{/' => 'Unescaped left brace in regex is passed through {#} m/\p{Latin}{{#}/',
+    #               => 'Unescaped left brace in regex is illegal here {#} m/\p{Latin}{{#}/',
     '/\x{100}\x/'  => "",
                    => "Empty \\x {#} m/\\x{100}\\x{#}/",
 );
@@ -635,15 +640,21 @@ my @warning = (
                                   'Assuming NOT a POSIX class since a semi-colon was found instead of a colon {#} m/[foo;{#}punct;]]\x{100}/',
                                   'Assuming NOT a POSIX class since a semi-colon was found instead of a colon {#} m/[foo;punct;]{#}]\x{100}/',
                                 ],
-   '/[][[:alpha:]]/' => "",        # [perl #127581]
-   '/[][[:alpha:]\\@\\\\^_?]/' => "", # [perl #131522]
+    '/[][[:alpha:]]/' => "",        # [perl #127581]
+    '/[][[:alpha:]\\@\\\\^_?]/' => "", # [perl #131522]
     '/(?[[:w:]])/' => "",
     '/([.].*)[.]/'   => "",    # [perl #127582]
     '/[.].*[.]/'     => "",    # [perl #127604]
-    '/abc/xix' => "",
+    '/abc/xix'        => "",
     '/(?xmsixp:abc)/' => "",
-    '/(?xmsixp)abc/' => "",
-    '/(?xxxx:abc)/' => "",
+    '/(?xmsixp)abc/'  => "",
+    '/(?xxxx:abc)/'   => "",
+    #cperl-only #362
+    '/:{4,a}/'       => "",
+    '/xa{3\,4}y/'    => "",
+    #'/\\${[^\\}]*}/' => "",
+    '/({...})/'      => "",
+    '/\b<GCB}/'      => '', # was: 'Unescaped literal \'}\' {#} m/\b<GCB}{#}/',
 
 ); # See comments before this for why '\x{100}' is generally needed
 
@@ -686,7 +697,8 @@ my @warning_only_under_strict = (
     "/[A-$B_hex]/" => "Ranges of ASCII printables should be some subset of \"0-9\", \"A-Z\", or \"a-z\" {#} m/[A-$B_hex\{#}]/",
     "/[$low_mixed_alpha-$high_mixed_alpha]/" => "Ranges of ASCII printables should be some subset of \"0-9\", \"A-Z\", or \"a-z\" {#} m/[$low_mixed_alpha-$high_mixed_alpha\{#}]/",
     "/[$low_mixed_digit-$high_mixed_digit]/" => "Ranges of ASCII printables should be some subset of \"0-9\", \"A-Z\", or \"a-z\" {#} m/[$low_mixed_digit-$high_mixed_digit\{#}]/",
-    '/\b<GCB}/' => 'Unescaped literal \'}\' {#} m/\b<GCB}{#}/',
+    #'/\b<GCB}/' => 'Unescaped literal \'}\' {#} m/\b<GCB}{#}/',
+    '/\b<GCB}/' => '',
     '/[ ]def]/' => 'Unescaped literal \']\' {#} m/[ ]def]{#}/',
     '/(?)/' => 'Empty (?) without any modifiers {#} m/(?){#}/', # [perl #132851]
 );
@@ -725,6 +737,9 @@ my @deprecated = (
  '/foo(:?{bar)/' => "",
  '/\s*{/'        => "",
  '/a{3,4}{/'     => "",
+ #'/.{/'         => 'Unescaped left brace in regex passed through {#} m/.{{#}/',
+ #'/[x]{/'       => 'Unescaped left brace in regex passed through {#} m/[x]{{#}/',
+ #'/\p{Latin}{/' => 'Unescaped left brace in regex passed through {#} m/\p{Latin}{{#}/',
 );
 
 for my $strict ("", "use re 'strict';") {

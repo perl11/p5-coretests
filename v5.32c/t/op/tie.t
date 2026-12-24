@@ -1061,15 +1061,17 @@ Internals::SvREADONLY($y,1);
 tie $y, "";
 
 EXPECT
+OPTIONS regex
 ok
-Modification of a read-only value attempted at - line 16.
+Modification of a read-only value attempted
 ########
 #
 # And one should not be able to tie read-only COWs
 for(__PACKAGE__) { tie $_, "" }
 sub TIESCALAR {bless []}
 EXPECT
-Modification of a read-only value attempted at - line 3.
+OPTIONS regex
+Modification of a read-only value attempted
 ########
 
 # Similarly, read-only regexps cannot be tied.
@@ -1079,7 +1081,8 @@ Internals::SvREADONLY($y,1);
 tie $y, "";
 
 EXPECT
-Modification of a read-only value attempted at - line 6.
+OPTIONS regex
+Modification of a read-only value attempted
 ########
 
 # tied() should still work on tied scalars after glob assignment
@@ -1501,6 +1504,16 @@ print "b is $b\n";
 EXPECT
 a is 3
 b is 7
+########
+
+# Invalid tie of a coretype
+
+sub TieScalar::TIESCALAR ($class, $instance?) { bless \$instance => $class }
+my Int $i = 1;
+eval 'tie $i, "TieScalar"';
+print $@;
+EXPECT
+Invalid type Int for tie $i at (eval 1) line 1.
 ########
 # when assigning to array/hash, ensure get magic is processed first
 use Tie::Hash;

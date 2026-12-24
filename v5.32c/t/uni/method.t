@@ -8,10 +8,11 @@ BEGIN {
     chdir 't' if -d 't';
     require "./test.pl"; require './charset_tools.pl';
     set_up_inc( qw(. ../lib ../cpan/parent/lib) );
+    skip_all_without_unicode_tables();
 }
 
 use strict;
-use utf8;
+use utf8 qw( Katakana Thai );
 use open qw( :utf8 :std );
 no warnings 'once';
 
@@ -184,7 +185,7 @@ ok(ฟọ::バッズ->new, 'parent using -norequire, in a UTF-8 package.');
 ok(ฟọ::バッズ->nèw, 'Also works with UTF-8 methods');
 ok(ฟọ::バッズ->ニュー, 'Even methods from an UTF-8 parent');
 
-BEGIN {no strict 'refs';
+BEGIN {no strict; # invalid names
        ++${"\xff::foo"} if $::IS_ASCII;
        ++${"\xdf::foo"} if $::IS_EBCDIC;
        } # autovivify the package

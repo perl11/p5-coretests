@@ -8,7 +8,7 @@ BEGIN {
 
 # use strict;
 
-plan tests => 39;
+plan tests => 49;
 
 # simple use cases
 {
@@ -102,7 +102,7 @@ plan tests => 39;
 # lvalue subs in foreach
 {
     my %h = qw(a 1 b 2 c 3);
-    sub foo:lvalue{ %h{qw(a b)} };
+    sub foo:lvalue { %h{qw(a b)} };
     $_++ foreach foo();
     ok( eq_hash( \%h, { a => 2, b => 3, c => 3 } ), "correct hash" );
 }
@@ -175,7 +175,7 @@ plan tests => 39;
     tie my %h, 'Tie::StdHash';
     %h = map { $_ => uc $_ } 'a'..'c';
 
-    ok( eq_array( [%h{'b','a', 'e'}], [qw(b B a A e), undef] ),
+    ok( eq_array( [%h{'b', 'a', 'e'}], [qw(b B a A e), undef] ),
         "works on tied" );
 
     ok( !exists $h{e}, "no autovivification" );
@@ -199,6 +199,58 @@ plan tests => 39;
 # \% prototype expects hash deref
 sub nowt_but_hash(\%) {}
 eval 'nowt_but_hash %INC{bar}';
-like $@, qr`^Type of arg 1 to main::nowt_but_hash must be hash \(not(?x:
+like $@, qr`^Type of arg 1 to nowt_but_hash must be hash \(not(?x:
            ) key/value hash slice\) at `,
     '\% prototype';
+
+# hslices
+my %h;
+foreach (@h{'a', 'b'}) {}
+is keys(%h), 2, 'autovivify in foreach';
+
+my %k;
+foreach ($k{'a'}, $k{'b'}) {}
+is keys(%k), keys(%h), 'helem return the same as hslice in for loop';
+
+{
+    no warnings;
+    %h = ();
+    # hash slices as sub args
+    sub baz {}; baz($h{a}, @h{"b", "c"});
+    is keys %h, 0, 'no autovivify in hslice sub args';
+}
+{
+    no warnings;
+    %h = ();
+    # kvhslice as sub args
+    sub baz {}; baz($h{a}, %h{"b", "c"});
+    is keys %h, 0, 'no autovivify in kvhslice sub args';
+}
+{
+    # [cperl #443] the copied hslice/kvhslice sub args leaked
+    no warnings;
+    my ($x, $y) = (1, 2);
+    my %l = (a => \$x, b => \$y);
+    our %g = (a => \$x, b => \$y);
+    sub leak443 {}
+    my $rx = Internals::SvREFCNT($x);
+    my $ry = Internals::SvREFCNT($y);
+    leak443(@l{"a"}) for 1..10;
+    is Internals::SvREFCNT($x), $rx, 'no leak with lexical hslice sub arg';
+    leak443(@g{"a", "b"}) for 1..10;
+    is Internals::SvREFCNT($x)."/".Internals::SvREFCNT($y), "$rx/$ry",
+      'no leak with package hslice sub args';
+    leak443(%l{"a", "b"}) for 1..10;
+    is Internals::SvREFCNT($x)."/".Internals::SvREFCNT($y), "$rx/$ry",
+      'no leak with kvhslice sub args';
+    main->leak443(@l{"a"}, %g{"b"}) for 1..10;
+    is Internals::SvREFCNT($x)."/".Internals::SvREFCNT($y), "$rx/$ry",
+      'no leak with hslice method args';
+}
+
+%h = ();
+$_++ foreach %h{'b', 'c'};
+is keys %h, 2, 'aliased kvhslice loops';
+%k = ();
+$_++ foreach $k{'b'}, $k{'c'};
+is keys %h, keys %k, 'same as helem';

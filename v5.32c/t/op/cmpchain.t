@@ -6,20 +6,19 @@ BEGIN {
     set_up_inc("../lib");
 }
 
-use feature "isa";
-no warnings qw(experimental::smartmatch experimental::isa);
+no warnings qw(experimental::smartmatch);
 
 my @cheqop = qw(== != eq ne);
 my @nceqop = qw(<=> cmp ~~);
 my @chrelop = qw(< > <= >= lt gt le ge);
-my @ncrelop = qw(isa);
+my @ncrelop = (); # isa is not yet in cperl
 
 plan tests => @nceqop*@nceqop + 2*@cheqop*@nceqop + 2*@cheqop*@cheqop*@nceqop +
 	@ncrelop*@ncrelop + 2*@chrelop*@ncrelop + 2*@chrelop*@chrelop*@ncrelop +
 
 	@cheqop*@cheqop + @chrelop*@chrelop +
 	@cheqop*@cheqop*@cheqop + @chrelop*@chrelop*@chrelop +
-	(9 + 6*9)*13;
+	(9 + 6*9)*13 + 8;
 
 foreach my $c0 (@nceqop) {
     foreach my $c1 (@nceqop) {
@@ -168,3 +167,35 @@ foreach(
 	    "operand evaluation order";
     }
 }
+
+# cperl: the unicode comparison operators chain also
+{
+    my $x = 2;
+    is eval('use utf8; use feature "unicode_strings"; 1 ≤ $x ≤ 3'), 1,
+	"1 ≤ 2 ≤ 3";
+    is eval('use utf8; use feature "unicode_strings"; 1 ≤ $x ≤ 1'), "",
+	"1 ≤ 2 ≤ 1";
+    is eval('use utf8; use feature "unicode_strings"; 1 ≠ $x ≠ 1'), 1,
+	"1 ≠ 2 ≠ 1";
+    is eval('use utf8; use feature "unicode_strings"; 1 ⇔ $x ⇔ 1; 1'), undef,
+	"⇔ non-associative";
+}
+
+# cperl: inlined subs with chained comparisons
+{
+    sub in_range { 0 < $_[0] < 10 }
+    my $n = 0;
+    sub counted { $n++; $_[0] }
+    is join(",", in_range(5), in_range(10), in_range(-1)), "1,,",
+	"inlined sub with a chained comparison";
+    ok in_range(counted(5)), "inlined, with a call as arg";
+    is $n, 1, "the middle term is evaluated once";
+}
+
+# https://github.com/Perl/perl5/issues/18380
+fresh_perl_is(<<'CODE', "", {}, "stack underflow");
+no warnings "uninitialized";
+my $v;
+1 < $v < 2;
+2 < $v < 3;
+CODE

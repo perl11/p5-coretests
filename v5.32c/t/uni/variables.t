@@ -13,6 +13,7 @@ use 5.016;
 use utf8;
 use open qw( :utf8 :std );
 no warnings qw(misc reserved);
+require "utf8_heavy.pl";
 
 plan (tests => 66880);
 
@@ -35,7 +36,7 @@ plan (tests => 66880);
         );
 }
 
-# ${yadda'etc} and ${yadda::etc} should both work under strict
+# ${yadda::etc} should both work under strict, ${yadda'etc} not anymore
 {
     local $@;
     eval q<use strict; ${flark::fleem}>;
@@ -43,7 +44,7 @@ plan (tests => 66880);
 
     local $@;
     eval q<use strict; ${fleem'flark}>;
-    is($@, '', q<...as does ${package'var}>);
+    isnt($@, '', q<but ${package'var} is now a syntax error>);
 }
 
 # The first character in ${...} should respect the rules
@@ -124,13 +125,13 @@ for ( 0x0 .. 0xff ) {
     if ($chr !~ /\p{XIDS}/u) {
         if ($syntax_error) {
             evalbytes "\$$chr";
-            like($@, qr/ syntax\ error | Unrecognized\ character /x,
-                     "$name as a length-1 variable generates a syntax error");
+            my $err = ($ord == 0x0) ? qr/Illegal NUL in identifier /
+                                    : qr/ syntax\ error | Unrecognized\ character /x;
+            like($@, $err, "$name as a length-1 variable generates a syntax error");
             $tests++;
             utf8::upgrade($chr);
             eval "no strict; \$$chr = 4;",
-            like($@, qr/ syntax\ error | Unrecognized\ character /x,
-                     "  ... and the same under 'use utf8'");
+            like($@, $err, "  ... and the same under 'use utf8'");
             $tests++;
         }
         elsif ($chr =~ /[[:punct:][:digit:]]/a) {
@@ -285,21 +286,30 @@ for my $chr (
        );
 }
 
+# Declare all excluded scripts to avoid warnings
+utf8->import(keys %utf8::EXCLUDED_SCRIPTS);
 for my $i (0x100..0xffff) {
    my $chr = chr($i);
    my $esc = sprintf("%x", $i);
-   local $@;
+
+   local $@ = "";
    eval "my \$$chr = q<test>; \$$chr;";
+
    if ( $chr =~ /^\p{_Perl_IDStart}$/ ) {
-      is($@, '', sprintf("\\x{%04x} is XIDS, works as a length-1 variable", $i));
+     my $script = utf8::charscript($i);
+     if (exists $utf8::LIMITED_SCRIPTS{$script}) {
+       like($@, qr/\QInvalid script $script in identifier/,
+            "\\x{$esc} is XIDS, but a Limited Use invalid $script");
+     } else {
+       is($@, '', "\\x{$esc} is XIDS, works as a length-1 variable");
+     }
    }
    else {
-      like($@,
-           qr/\QUnrecognized character \x{$esc};/,
-           "\\x{$esc} isn't XIDS, illegal as a length-1 variable",
-          )
+      like($@, qr/\QUnrecognized character \x{$esc};/,
+           "\\x{$esc} isn't XIDS, illegal as a length-1 variable");
    }
 }
+utf8::reset_scripts();
 
 {
     # Bleadperl v5.17.9-109-g3283393 breaks ZEFRAM/Module-Runtime-0.013.tar.gz

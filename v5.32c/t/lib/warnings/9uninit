@@ -798,6 +798,17 @@ s/$m1/$g1/;	undef $_;
 tr/x/y/;	undef $_;
 tr/x/y/r;	undef $_;
 
+my $_; 
+/y/;
+/$m1/;
+/$g1/;
+s/y/z/;		undef $_;
+s/$m1/z/;	undef $_;
+s//$g1/;	undef $_;
+s/$m1/$g1/;	undef $_;
+tr/x/y/;	undef $_;
+tr/x/y/r;	undef $_;
+
 $g2 =~ /y/;
 $g2 =~ /$m1/;
 $g2 =~ /$g1/;
@@ -841,34 +852,52 @@ Use of uninitialized value $_ in substitution (s///) at - line 12.
 Use of uninitialized value $g1 in substitution iterator at - line 12.
 Use of uninitialized value $_ in transliteration (tr///) at - line 13.
 Use of uninitialized value $_ in transliteration (tr///) at - line 14.
-Use of uninitialized value $g2 in pattern match (m//) at - line 16.
-Use of uninitialized value $m1 in regexp compilation at - line 17.
-Use of uninitialized value $g2 in pattern match (m//) at - line 17.
-Use of uninitialized value $g1 in regexp compilation at - line 18.
-Use of uninitialized value $g2 in pattern match (m//) at - line 18.
-Use of uninitialized value $g2 in substitution (s///) at - line 19.
-Use of uninitialized value $m1 in regexp compilation at - line 20.
-Use of uninitialized value $g2 in substitution (s///) at - line 20.
-Use of uninitialized value $g2 in substitution (s///) at - line 20.
-Use of uninitialized value $g2 in substitution (s///) at - line 21.
-Use of uninitialized value $g2 in substitution (s///) at - line 21.
-Use of uninitialized value $g1 in substitution iterator at - line 21.
-Use of uninitialized value $m1 in regexp compilation at - line 22.
-Use of uninitialized value $g2 in substitution (s///) at - line 22.
-Use of uninitialized value $g2 in substitution (s///) at - line 22.
+Use of uninitialized value $_ in pattern match (m//) at - line 17.
+Use of uninitialized value $m1 in regexp compilation at - line 18.
+Use of uninitialized value $_ in pattern match (m//) at - line 18.
+Use of uninitialized value $g1 in regexp compilation at - line 19.
+Use of uninitialized value $_ in pattern match (m//) at - line 19.
+Use of uninitialized value $_ in substitution (s///) at - line 20.
+Use of uninitialized value $m1 in regexp compilation at - line 21.
+Use of uninitialized value $_ in substitution (s///) at - line 21.
+Use of uninitialized value $_ in substitution (s///) at - line 21.
+Use of uninitialized value $_ in substitution (s///) at - line 22.
+Use of uninitialized value $_ in substitution (s///) at - line 22.
 Use of uninitialized value $g1 in substitution iterator at - line 22.
-Use of uninitialized value in transliteration (tr///) at - line 23.
-Use of uninitialized value in transliteration (tr///) at - line 24.
-Use of uninitialized value $m1 in regexp compilation at - line 27.
-Use of uninitialized value $g1 in regexp compilation at - line 28.
-Use of uninitialized value $m1 in regexp compilation at - line 30.
-Use of uninitialized value $g1 in substitution iterator at - line 31.
-Use of uninitialized value $m1 in regexp compilation at - line 32.
+Use of uninitialized value $m1 in regexp compilation at - line 23.
+Use of uninitialized value $_ in substitution (s///) at - line 23.
+Use of uninitialized value $_ in substitution (s///) at - line 23.
+Use of uninitialized value $g1 in substitution iterator at - line 23.
+Use of uninitialized value $_ in transliteration (tr///) at - line 24.
+Use of uninitialized value $_ in transliteration (tr///) at - line 25.
+Use of uninitialized value $g2 in pattern match (m//) at - line 27.
+Use of uninitialized value $m1 in regexp compilation at - line 28.
+Use of uninitialized value $g2 in pattern match (m//) at - line 28.
+Use of uninitialized value $g1 in regexp compilation at - line 29.
+Use of uninitialized value $g2 in pattern match (m//) at - line 29.
+Use of uninitialized value $g2 in substitution (s///) at - line 30.
+Use of uninitialized value $m1 in regexp compilation at - line 31.
+Use of uninitialized value $g2 in substitution (s///) at - line 31.
+Use of uninitialized value $g2 in substitution (s///) at - line 31.
+Use of uninitialized value $g2 in substitution (s///) at - line 32.
+Use of uninitialized value $g2 in substitution (s///) at - line 32.
 Use of uninitialized value $g1 in substitution iterator at - line 32.
-Use of uninitialized value $m1 in substitution (s///) at - line 33.
-Use of uninitialized value in substitution iterator at - line 36.
-Use of uninitialized value $m1 in transliteration (tr///) at - line 38.
-Use of uninitialized value $m1 in transliteration (tr///) at - line 39.
+Use of uninitialized value $m1 in regexp compilation at - line 33.
+Use of uninitialized value $g2 in substitution (s///) at - line 33.
+Use of uninitialized value $g2 in substitution (s///) at - line 33.
+Use of uninitialized value $g1 in substitution iterator at - line 33.
+Use of uninitialized value in transliteration (tr///) at - line 34.
+Use of uninitialized value in transliteration (tr///) at - line 35.
+Use of uninitialized value $m1 in regexp compilation at - line 38.
+Use of uninitialized value $g1 in regexp compilation at - line 39.
+Use of uninitialized value $m1 in regexp compilation at - line 41.
+Use of uninitialized value $g1 in substitution iterator at - line 42.
+Use of uninitialized value $m1 in regexp compilation at - line 43.
+Use of uninitialized value $g1 in substitution iterator at - line 43.
+Use of uninitialized value $m1 in substitution (s///) at - line 44.
+Use of uninitialized value in substitution iterator at - line 47.
+Use of uninitialized value $m1 in transliteration (tr///) at - line 49.
+Use of uninitialized value $m1 in transliteration (tr///) at - line 50.
 ########
 use warnings 'uninitialized';
 my ($m1);
@@ -1611,7 +1640,7 @@ EOM
 my $v;
 $v = 1 + ($nan <=> 1);
 EXPECT
-Use of uninitialized value in addition (+) at - line 11.
+Use of uninitialized value in iv+uv addition (+) at - line 11.
 ########
 use warnings 'uninitialized';
 if ($^O eq 'MSWin32') {
@@ -2150,6 +2179,55 @@ Use of uninitialized value $i in array element at - line 12.
 Use of uninitialized value $k in hash element at - line 12.
 Use of uninitialized value $i in array element at - line 13.
 Use of uninitialized value $k in hash element at - line 13.
+########
+# signatures
+use warnings;
+use feature 'signatures';
+no warnings 'experimental::signatures';
+use constant UNDEF => undef;
+
+my $x;
+
+sub f($a, $y = $x + 1, $b = $x - 1, $c = UNDEF) {
+    return "[$a:$b:$c]\n";
+}
+
+f(1);
+EXPECT
+Use of uninitialized value $x in addition (+) at - line 9.
+Use of uninitialized value $x in subtraction (-) at - line 9.
+Use of uninitialized value $c in concatenation (.) or string at - line 10.
+########
+# signatures with defaults on different lines
+use warnings;
+use feature 'signatures';
+no warnings 'experimental::signatures';
+
+my $x;
+
+sub f($a,
+      $y = $x + 1,
+      $b = $x - 1,
+      $c = $x * 2,
+      $d = $x / 2,
+      $e = undef)
+{
+    return "[$a:$b:$c:$d:$e]\n";
+}
+
+f(1);
+EXPECT
+Use of uninitialized value $x in addition (+) at - line 9.
+Use of uninitialized value $x in subtraction (-) at - line 10.
+Use of uninitialized value $x in multiplication (*) at - line 11.
+Use of uninitialized value $x in division (/) at - line 12.
+Use of uninitialized value $e in concatenation (.) or string at - line 15.
+########
+# RT #128940
+use warnings 'uninitialized';
+my $x = "" . open my $fh, "<", "no / such / file";
+EXPECT
+Use of uninitialized value in concatenation (.) or string at - line 3.
 ########
 # perl #127877
 use warnings 'uninitialized';

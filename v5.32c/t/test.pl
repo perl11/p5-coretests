@@ -107,12 +107,9 @@ sub is_miniperl {
     return !defined &DynaLoader::boot_DynaLoader;
 }
 
-sub is_cperl {
-    return $^V =~ /c$/;
-}
-
 sub set_up_inc {
     # Don’t clobber @INC under miniperl
+    # B::C: keep @INC, the compiler needs its blib
     #@INC = () unless is_miniperl;
     unshift @INC, @_;
 }
@@ -177,17 +174,15 @@ sub skip_all_without_unicode_tables { # (but only under miniperl)
     }
 }
 
+sub skip_all_without_errno { # (but only under miniperl)
+    if (is_miniperl()) {
+        skip_all_if_miniperl("no Errno")
+            unless eval 'require Errno';
+    }
+}
+
 sub find_git_or_skip {
     my ($source_dir, $reason);
-
-    if ( $ENV{CONTINUOUS_INTEGRATION} && $ENV{WORKSPACE} ) {
-        $source_dir = $ENV{WORKSPACE};
-        if ( -d "${source_dir}/.git" ) {
-            $ENV{GIT_DIR} = "${source_dir}/.git";
-            return $source_dir;
-        }
-    }
-
     if (-d '.git') {
 	$source_dir = '.';
     } elsif (-l 'MANIFEST' && -l 'AUTHORS') {
@@ -778,7 +773,8 @@ sub runperl {
 	    warn "test.pl had problems loading Config: $@";
 	    $sep = ':';
 	} else {
-	    $sep = $Config::Config{path_sep};
+            $sep = $Config::Config{path_sep};
+            $sep = ":" unless $sep;
 	}
 
 	my @keys = grep {exists $ENV{$_}} qw(CDPATH IFS ENV BASH_ENV);
@@ -822,7 +818,7 @@ sub which_perl {
 
 	# VMS should have 'perl' aliased properly
 	return $Perl if $is_vms;
-	$Perl = "../miniperl" if $Perl eq "./miniperl" and !-f $Perl;
+        $Perl = '../miniperl' if $Perl eq './miniperl' and !-f $Perl;
 
 	my $exe;
 	if (! eval {require Config; 1}) {
@@ -914,7 +910,7 @@ sub _num_to_alpha{
 }
 
 my %tmpfiles;
-END { unlink_all keys %tmpfiles }
+END { unlink_all keys %tmpfiles unless $ENV{PERL_TEST_KEEP_TMP} }
 
 # A regexp that matches the tempfile names
 $::tempfile_regexp = 'tmp\d+[A-Z][A-Z]?';
@@ -922,8 +918,8 @@ $::tempfile_regexp = 'tmp\d+[A-Z][A-Z]?';
 # Avoid ++, avoid ranges, avoid split //
 my $tempfile_count = 0;
 sub tempfile {
-    while(1){
-	my $try = (-d "t" ? "t/" : "")."tmp$$";
+    while (1) {
+	my $try = "tmp$$";
         my $alpha = _num_to_alpha($tempfile_count,2);
         last unless defined $alpha;
         $try = $try . $alpha;
@@ -978,6 +974,14 @@ sub fresh_perl {
     die sprintf "Second argument to fresh_perl_.* must be hashref of args to fresh_perl (or {})"
         unless !(defined $runperl_args) || ref($runperl_args) eq 'HASH';
 
+    my $i;
+    my $lockfile = "dtrace.lock";
+    while ($i++ < 10) { # dtrace needs ~10s
+      -f $lockfile && sleep(2.5+rand());
+    }
+    -f $lockfile &&
+      skip_all("$lockfile exists. Tests cannot run concurrently with dtrace");
+
     # Given the choice of the mis-parsable {}
     # (we want an anon hash, but a borked lexer might think that it's a block)
     # or relying on taking a reference to a lexical
@@ -1000,6 +1004,7 @@ sub fresh_perl {
 
     # Clean up the results into something a bit more predictable.
     $results  =~ s/\n+$//;
+    $results =~ s/^==\d+==WARNING: LeakSanitizer is disabled in forked process\.\n//g;
     $results =~ s/at\s+$::tempfile_regexp\s+line/at - line/g;
     $results =~ s/of\s+$::tempfile_regexp\s+aborted/of - aborted/g;
 
@@ -1284,8 +1289,8 @@ sub run_multiple_progs {
 	close $fh or die "Cannot close $tmpfile: $!";
 	my $results = runperl( stderr => 1, progfile => $tmpfile,
 			       stdin => undef, $up
-			       ? (switches => ["-I.", "-I$up/lib", $switch], nolib => 1)
-			       : (switches => ["-I.", "-I../lib", $switch])
+			       ? (switches => [ "-I.", "-I$up/lib", $switch], nolib => 1)
+			       : (switches => [ "-I.", "-I../lib", $switch])
 			        );
 	my $status = $?;
 	$results =~ s/\n+$//;
@@ -1303,6 +1308,8 @@ sub run_multiple_progs {
 	$results =~ s/^(syntax|parse) error/syntax error/mig;
 	# allow all tests to run when there are leaks
 	$results =~ s/Scalars leaked: \d+\n//g;
+        $results =~ s/\n==\d+==WARNING: LeakSanitizer is disabled in forked process\.//g;
+        $results =~ s/^==\d+==WARNING: LeakSanitizer is disabled in forked process\.\n//;
 
 	$expected =~ s/\n+$//;
 	my $prefix = ($results =~ s#^PREFIX(\n|$)##) ;
@@ -1341,10 +1348,12 @@ sub run_multiple_progs {
 	        $ok = "@got" eq "@expected";
 	    }
 	    elsif ($option_regex) {
-	        $ok = $results =~ /^$expected/;
+                $ok = $results =~ /^$expected/;
+                $expected = qr/^$expected/;
 	    }
 	    elsif ($prefix) {
 	        $ok = $results =~ /^\Q$expected/;
+                $expected = qr/^\Q$expected/;
 	    }
 	    else {
 	        $ok = $results eq $expected;
@@ -1381,12 +1390,14 @@ sub run_multiple_progs {
             ok($ok, $name);
         }
 
-	foreach (@temps) {
-	    unlink $_ if $_;
-	}
-	foreach (@temp_path) {
+        unless ($ENV{PERL_TEST_KEEP_TMP}) {
+          foreach (@temps) {
+            unlink $_ if $_;
+          }
+          foreach (@temp_path) {
 	    File::Path::rmtree $_ if -d $_;
-	}
+          }
+        }
     }
 }
 

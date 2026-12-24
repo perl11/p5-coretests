@@ -6,7 +6,7 @@ BEGIN {
     set_up_inc('.', '../lib');
 }
 
-plan (194);
+plan (197);
 
 #
 # @foo, @bar, and @ary are also used from tie-stdarray after tie-ing them
@@ -555,8 +555,38 @@ is $#foo, 3, 'assigning to arylen aliased in foreach(scalar $#arylen)';
     is "@a", 'a b c', 'assigning to itself';
 }
 
-sub { undef *_; shift }->(); # This would crash; no ok() necessary.
-sub { undef *_; pop   }->();
+# check for 64bit without loading Config
+eval { my $q = pack "q", 0 };
+if ($@) {
+  $@ = '';
+  # INT32_MAX is allowed
+  my $i = 2147483647;
+  $ary[$i];
+  $ary[2147483647];
+  is $@, "", 'no error with INT32_MAX index';
+  
+  # INT32_MAX+1 errors
+  eval 'eval { $ary[2147483648] };';
+  like $@, qr/Too many elements/,
+    'Too many elements compile-time with constant';
+  eval { my $i=2147483648; $ary[$i] };
+  like $@, qr/Too many elements/,
+    'Too many elements run-time with variable';
+} else {
+  # INT64_MAX is allowed
+  my $i = 9223372036854775807;
+  $ary[$i];
+  $ary[9223372036854775807];
+  is $@, "", 'no error with INT64_MAX index';
+
+  # INT64_MAX+1 errors
+  eval 'eval { $ary[9223372036854775808] };';
+  like $@, qr/Too many elements/,
+    'Too many elements compile-time with constant';
+  eval { my $i=9223372036854775808; $ary[$i] };
+  like $@, qr/Too many elements/,
+    'Too many elements run-time with variable';
+}
 
 # [perl #129164], [perl #129166], [perl #129167]
 # splice() with null array entries
@@ -574,6 +604,9 @@ $#a = -1; $#a++;
 () =  -splice @a, 0, 1, 1, 1;
 $#a = -1; $#a++;
 () = 0+splice @a, 0, 1, 1, 1;
+
+sub { undef *_; shift }->(); # This would crash; no ok() necessary.
+sub { undef *_; pop   }->();
 
 # [perl #8910] lazy creation of array elements used to leak out
 {
@@ -598,7 +631,7 @@ $#a = -1; $#a++;
 { # Some things broken by the initial fix for #8910
     (\my @a)->$#*++;
     my @b = @a;
-    ok !exists $a[0], 'copying an array via = does not vivify elements';
+    ok !exists $a[0], 'copying a magical array via = does not vivify elements';
     delete $a[0];
     @a[1..5] = 1..5;
     $#a++;
@@ -613,7 +646,7 @@ $#a = -1; $#a++;
     # Again, but with a package array
     package tmp; (\our @a)->$#*++; package main;
     my @b = @a;
-    ok !exists $a[0], 'copying an array via = does not vivify elements';
+    ok !exists $a[0], 'copying an package array via = does not vivify elements';
     delete $a[0];
     @a[1..5] = 1..5;
     $#a++;
@@ -630,7 +663,7 @@ $#a = -1; $#a++;
     my @a = 1;
     delete $a[0];
     my @b = @a;
-    ok !exists $a[0], 'copying an array via = does not vivify elements';
+    ok !exists $a[0], 'copying an non-magical array via = does not vivify elements';
     delete $a[0];
     @a[1..5] = 1..5;
     my $count;

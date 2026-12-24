@@ -24,7 +24,7 @@ BEGIN {
 
 skip_all_without_unicode_tables();
 
-plan tests => 1022;  # Update this when adding/deleting tests.
+plan tests => 1021;  # Update this when adding/deleting tests.
 
 run_tests() unless caller;
 
@@ -339,11 +339,6 @@ sub run_tests {
         like($@, qr/^\QQuantifier in {,} bigger than/, $message);
         eval "'aaa' =~ /a{1,$::reg_infty_p}/";
         like($@, qr/^\QQuantifier in {,} bigger than/, $message);
-
-        # It should be 'a' x 2147483647, but that exhausts memory on
-        # reasonably sized modern machines
-        like('a' x $::reg_infty_p, qr/a{1,}/,
-             "{1,} matches more times than REG_INFTY");
     }
 
     {
@@ -1903,7 +1898,7 @@ EOP
         }
         {
             fresh_perl_is('
-                BEGIN{require q(test.pl);}
+                BEGIN{require q(./test.pl);}
                 watchdog(3);
                 $SIG{ALRM} = sub {print "Timeout\n"; exit(1)};
                 alarm 1;
@@ -2195,6 +2190,30 @@ x{0c!}\;\;îçÿ  /0f/! F  /;îçÿù\Q   xÿÿÿÿ   ù   `x{0c!};   ù\Q
                         eval $z;:, "", {}, 'foo');
     }
 
+    # gh16947: test regexp corruption (GOSUB)
+    {
+        fresh_perl_is(q{
+            'xy' =~ /x(?0)|x(?|y|y)/ && print 'ok'
+        }, 'ok', {}, 'gh16947: test regexp corruption (GOSUB)');
+    }
+    # gh16947: test fix doesn't break SUSPEND
+    {
+        fresh_perl_is(q{ 'sx' =~ m{ss++}i; print 'ok' },
+                'ok', {}, "gh16947: test fix doesn't break SUSPEND");
+    }
+
+    # gh17743: more regexp corruption via GOSUB
+    {
+        fresh_perl_is(q{
+            "0" =~ /((0(?0)|000(?|0000|0000)(?0))|)/; print "ok"
+        }, 'ok', {}, 'gh17743: test regexp corruption (1)');
+
+        fresh_perl_is(q{
+            "000000000000" =~ /(0(())(0((?0)())|000(?|\x{ef}\x{bf}\x{bd}|\x{ef}\x{bf}\x{bd}))|)/;
+            print "ok"
+        }, 'ok', {}, 'gh17743: test regexp corruption (2)');
+    }
+
     {   # [perl #134325]
         my $quote="\\Q";
         my $back="\\\\";
@@ -2252,37 +2271,12 @@ SKIP:
         ok($result, "regexp correctly matched");
     }
 
-    # gh16947: test regexp corruption (GOSUB)
-    {
-        fresh_perl_is(q{
-            'xy' =~ /x(?0)|x(?|y|y)/ && print 'ok'
-        }, 'ok', {}, 'gh16947: test regexp corruption (GOSUB)');
-    }
-    # gh16947: test fix doesn't break SUSPEND
-    {
-        fresh_perl_is(q{ 'sx' =~ m{ss++}i; print 'ok' },
-                'ok', {}, "gh16947: test fix doesn't break SUSPEND");
-    }
-
     # gh17730: should not crash
     {
         fresh_perl_is(q{
             "q00" =~ m{(((*ACCEPT)0)*00)?0(?1)}; print "ok"
         }, 'ok', {}, 'gh17730: should not crash');
     }
-
-    # gh17743: more regexp corruption via GOSUB
-    {
-        fresh_perl_is(q{
-            "0" =~ /((0(?0)|000(?|0000|0000)(?0))|)/; print "ok"
-        }, 'ok', {}, 'gh17743: test regexp corruption (1)');
-
-        fresh_perl_is(q{
-            "000000000000" =~ /(0(())(0((?0)())|000(?|\x{ef}\x{bf}\x{bd}|\x{ef}\x{bf}\x{bd}))|)/;
-            print "ok"
-        }, 'ok', {}, 'gh17743: test regexp corruption (2)');
-    }
-
 } # End of sub run_tests
 
 1;

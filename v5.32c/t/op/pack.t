@@ -4,6 +4,8 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl'; require './charset_tools.pl';
     set_up_inc(qw '../lib ../dist/Math-BigInt/lib');
+    skip_all("no Math::BigInt yet")
+      if is_miniperl() and !eval 'require "Math::BigInt"';
 }
 
 # This is truth in an if statement, and could be a skip message
@@ -12,7 +14,7 @@ my $no_endianness = $] > 5.009 ? '' :
 my $no_signedness = $] > 5.009 ? '' :
   "Signed/unsigned pack modifiers not available on this perl";
 
-plan tests => 14718;
+plan tests => 14721;
 
 use strict;
 use warnings qw(FATAL all);
@@ -570,7 +572,7 @@ sub numbers_with_total {
         if is_valid_error($@);
 
       is($@, '', "no error");
-      ok(defined $sum, "sum bits $_, format $format defined");
+      ok(defined $sum, "sum bits $_, format $format defined: $sum");
 
       my $len = $_; # Copy, so that we can reassign ''
       $len = 16 unless length $len;
@@ -587,11 +589,22 @@ sub numbers_with_total {
         # This is why we need to supply the totals for 'Q' as there's no way in
         # perl to calculate them, short of unpack '%0Q' (is that documented?)
         # ** returns NVs; make sure it's IV.
-        my $max = 1 + 2 * (int (2 ** ($len-1))-1); # The max possible checksum
+        # With cperl we need to cast int() to Scalar to avoid i_arith overflow
+        my $m = int(2 ** ($len-1));   # avoid u_multiply, Int=> Scalar 
+        my $max = 1 + 2 * ($m - 1);   # avoid u_subtract
         my $max_p1 = $max + 1;
         my ($max_is_integer, $max_p1_is_integer);
         $max_p1_is_integer = 1 unless $max_p1 + 1 == $max_p1;
         $max_is_integer = 1 if $max - 1 < ~0;
+
+        if ($max_is_integer and "$max" =~ /e\+/) {
+          warn "# max=$max => ",int($max),", is_integer=$max_is_integer\n";
+          $max = int($max);
+        }
+        if ($max_p1_is_integer and "$max_p1" =~ /e\+/) {
+          warn "# max_p1=$max_p1 => ",int($max_p1),", is_integer=$max_p1_is_integer\n";
+          $max_p1 = int($max_p1);
+        }
 
         my $calc_sum;
         if (ref $total) {
@@ -674,11 +687,12 @@ numbers_with_total ('q', -1,
 numbers_with_total ('Q', sub {
                       my $len = shift;
                       $len = 65 if $len > 65; # unmasked total is 2**65-1 here
-                      my $total = 1 + 2 * (int (2**($len - 1)) - 1);
+                      my $m = int (2**($len - 1)); # cast Int back to Scalar
+                      my $total = 1 + 2 * ($m - 1);
                       return 0 if $total == $total - 1; # Overflowed integers
                       return $total; # NVs still accurate to nearest integer
                     },
-                    0, 1,9223372036854775807, 9223372036854775808,
+                    0, 1, 9223372036854775807, 9223372036854775808,
                     18446744073709551615);
 
 print "# pack nvNV byteorders\n";
@@ -2083,4 +2097,19 @@ SKIP:
     # only expect failure under ASAN (and maybe valgrind)
     fresh_perl_is('0.0 + unpack("u", "ab")', "", { stderr => 1 },
                   "ensure unpack u of invalid data nul terminates result");
+}
+
+SKIP: {
+    # CVE-2026-57432: the size of a [] structure overflowed SSize_t,
+    # leading to out-of-bounds heap reads
+    skip "repeat counts need 64-bit sizes", 3 if $Config{ptrsize} < 8;
+    fresh_perl_like('my $x = unpack("x[d2305843009213693952] a", "abc")',
+                    qr/^Pack template structure size is too large/,
+                    { stderr => 1 }, "structure size overflow in unpack");
+    fresh_perl_like('my $x = pack("x[d2305843009213693952]")',
+                    qr/^Pack template structure size is too large/,
+                    { stderr => 1 }, "structure size overflow in pack");
+    fresh_perl_like('my @x = unpack("x[(a1152921504606846976)8] a", "abc")',
+                    qr/^Pack template structure size is too large/,
+                    { stderr => 1 }, "group structure size overflow");
 }

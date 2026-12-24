@@ -9,7 +9,7 @@ BEGIN {
 
 use strict;
 
-plan tests => 164;
+plan tests => 177;
 
 # Before loading feature.pm, test it with CORE::
 ok eval 'CORE::state $x = 1;', 'CORE::state outside of feature.pm scope';
@@ -254,6 +254,22 @@ $y = 0;
 
 
 #
+# Check state $_
+#
+my @stones = qw [fred wilma barny betty];
+my $first  = $stones [0];
+my $First  = ucfirst $first;
+$_ = "bambam";
+foreach my $flint (@stones) {
+    no warnings 'experimental::lexical_topic';
+    state $_ = $flint;
+    is $_, $first, 'state $_';
+    ok /$first/, '/.../ binds to $_';
+    is ucfirst, $First, '$_ default argument';
+}
+is $_, "bambam", '$_ is still there';
+
+#
 # Goto.
 #
 my @simpsons = qw [Homer Marge Bart Lisa Maggie];
@@ -391,17 +407,14 @@ foreach my $spam (@spam) {
 
 
 foreach my $forbidden (<DATA>) {
-    SKIP: {
-        skip_if_miniperl("miniperl can't load attributes.pm", 1)
-                if $forbidden =~ /:shared/;
-
-        chomp $forbidden;
-        no strict 'vars';
-        eval $forbidden;
-        like $@,
-            qr/Initialization of state variables in list currently forbidden/,
-            "Currently forbidden: $forbidden";
-    }
+    chomp $forbidden;
+    no strict 'vars';
+    eval $forbidden;
+    like $@,
+         qr/dynamic loading not available(?x:
+          )|Attempt to reload attributes\.pm aborted(?x:
+          )|Initialization of state variables in list currently forbidden/,
+        "Currently forbidden: $forbidden";
 }
 
 # [perl #49522] state variable not available

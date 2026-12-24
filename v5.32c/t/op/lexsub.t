@@ -1,14 +1,36 @@
 #!perl
-
+my $file = __FILE__;
 BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
     *bar::is = *is;
     *bar::like = *like;
+    skip_all_without_unicode_tables();
 }
-plan 150;
+plan 153;
 
+# -------------------- Errors with feature disabled -------------------- #
+
+if ($^V !~ /c$/) {
+  eval "#line 8 foo\nmy sub foo";
+  is $@, qq 'Experimental "my" subs not enabled at foo line 8.\n',
+  'my sub unexperimental error';
+  eval "#line 8 foo\nCORE::state sub foo";
+  is $@, qq 'Experimental "state" subs not enabled at foo line 8.\n',
+  'state sub unexperimental error';
+  eval "#line 8 foo\nour sub foo";
+  is $@, qq 'Experimental "our" subs not enabled at foo line 8.\n',
+  'our sub unexperimental error';
+} else {
+  # with cperl we don't need to enable this feature
+  eval "#line 8 foo\nmy sub foo";
+  is $@, '', 'no my sub unexperimental error';
+  eval "#line 8 foo\nCORE::state sub foo";
+  is $@, '', 'no state sub unexperimental error';
+  eval "#line 8 foo\nour sub foo";
+  is $@, '', 'no our sub unexperimental error';
+}
 # -------------------- our -------------------- #
 
 {
@@ -331,8 +353,8 @@ sub make_anon_with_state_sub{
   use warnings; no warnings "experimental::lexical_subs";
   state $w;
   local $SIG{__WARN__} = sub { $w .= shift };
-  eval "#line 56 pygpyf\nsub redef {}";
-  is $w, "Subroutine redef redefined at pygpyf line 56.\n",
+  eval "#line 56 pygpyf\nsub redef {}"; my $line = __LINE__;
+  is $w, "Subroutine redef redefined, called by $file:$line at pygpyf line 56.\n",
          "sub redefinition warnings from state subs";
 }
 {
@@ -560,8 +582,15 @@ package main;
 
   my $coderef = eval "my sub foo (\$\x{30cd}) {1}; \\&foo";
   my $proto = prototype $coderef;
-  ok(utf8::is_utf8($proto), "my sub with UTF8 proto maintains the UTF8ness");
-  is($proto, "\$\x{30cd}", "check the prototypes actually match");
+  if ($^V !~ /c$/) { # not cperl
+    ok(utf8::is_utf8($proto), "my sub with UTF8 proto maintains the UTF8ness");
+    is($proto, "\$\x{30cd}", "check the prototypes actually match");
+  } else {
+    # with cperl this not a valid prototype, it's a signature
+    # there are no legal prototypes with utf8 chars
+    ok(1, "skip utf8 check on illegal prototypes");
+    is($proto, undef, "catch illegal prototypes");
+  }
 }
 {
   my sub if() { 44 }
@@ -668,8 +697,8 @@ sub make_anon_with_my_sub{
   use warnings; no warnings "experimental::lexical_subs";
   my $w;
   local $SIG{__WARN__} = sub { $w .= shift };
-  eval "#line 56 pygpyf\nsub redef {}";
-  is $w, "Subroutine redef redefined at pygpyf line 56.\n",
+  eval "#line 56 pygpyf\nsub redef {}"; my $line = __LINE__;
+  is $w, "Subroutine redef redefined, called by $file:$line at pygpyf line 56.\n",
          "sub redefinition warnings from my subs";
 
   undef $w;
