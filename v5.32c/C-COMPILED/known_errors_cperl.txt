@@ -39,7 +39,6 @@ op/method.t               TESTS     test 206 fails with cperl 5.32.0 too [cperl 
 ../lib/DB.t               PLAN      tests 12, 23: $DB::filename and the backtrace file
 ../lib/inline.t           TESTS     49, 50: undef &name at run-time does not reach inlined call sites
 comp/form_scope.t         PLAN      test 14: END block with a format after BEGIN { \&END }
-comp/macro.t              SIG       cperl macros are not supported
 op/classnative.t          SIG       cperl native classes (ffi) are not supported
 op/extern.t               SIG       cperl extern subs (ffi) are not supported
 op/externmini.t           SIG       cperl extern subs (ffi) are not supported
