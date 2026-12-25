@@ -21,3 +21,6 @@ v5.22/C-COMPILED/known_errors.*
 v5.*/t/Op_write.tmp
 v5.*/t/.perldb
 v5.*/t/perl
+v5.*/lib/unicore/TestProp.pl
+v5.*/t/*/*.bin.begin
+v5.*/lib/*.bin.begin

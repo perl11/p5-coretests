@@ -60,6 +60,17 @@ if ( $type eq 'COMPAT' || $type eq 'SKIP' ) {
 chdir "$FindBin::Bin/../../t" or die "Cannot chdir to t directory: $!";
 # core tests call ./perl, as in a perl build directory (op/magic.t pipes into it)
 symlink $^X, "perl" unless -e "perl";
+# re/uniprops*.t run ../lib/unicore/TestProp.pl, which mktables generates in a
+# cperl build: 9.6MB, kept compressed (Unicode 13.0, cperl 7ad258c286).
+if ( $file_to_test =~ m{^re/uniprops} and !-s "../lib/unicore/TestProp.pl"
+     and -s "../lib/unicore/TestProp.pl.gz" )
+{
+  require IO::Uncompress::Gunzip;
+  IO::Uncompress::Gunzip::gunzip( "../lib/unicore/TestProp.pl.gz" => "../lib/unicore/TestProp.pl.$$" )
+    or die "gunzip TestProp.pl.gz failed";
+  # another uniprops test may run in parallel
+  rename "../lib/unicore/TestProp.pl.$$", "../lib/unicore/TestProp.pl";
+}
 
 plan tests => 3 + 9 * scalar @optimizations;
 
