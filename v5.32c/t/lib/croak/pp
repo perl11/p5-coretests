@@ -55,6 +55,81 @@ ${"\xe2\x0\xa1"}
 EXPECT
 Invalid identifier "\342\0\241" while "strict names" in use at - line 2.
 ########
+# NAME overload names are valid with strict names
+use strict "names"; no strict "refs";
+my $p = "main";
+${"${p}::()"} = 1; my $x = ${"${p}::(("}; $x = ${"${p}::(+"}; $x = ${"()"};
+die "ok\n";
+EXPECT
+ok
+########
+# NAME debugger file entries _<file are valid with strict names [cperl #478]
+use strict "names"; no strict "refs";
+my $x = ${"main::_<-e"}; $x = ${"::_</tmp/a b.pm"}; $x = ${"_<(eval 1)"};
+@x = @{"main::_<-e"};
+die "ok\n";
+EXPECT
+ok
+########
+# NAME all single-char special variables are valid with strict names [cperl #483]
+use strict "names"; no strict "refs";
+$^L = "x";
+my $x = ${"main::\f"}; $x = ${"::,"}; $x = ${"main::;"}; $x = ${"main::&"};
+$x = ${"main::\022"}; $x = ${"main::\030"}; $x = ${"main::'"}; $x = ${"main::@"};
+$x = ${"main::\022E_COMPILE_RECURSION_LIMIT"}; $x = ${"::\024AINT"};
+P->import; $x = ${"P::import@"};
+die "ok\n";
+EXPECT
+ok
+########
+# NAME Invalid ^NAME with a non-word char
+use strict "names"; no strict "refs";
+${"main::\022E-X"}
+EXPECT
+Invalid identifier "main::\22E-X" while "strict names" in use at - line 2.
+########
+# NAME Invalid @ not at the end
+use strict "names"; no strict "refs";
+${'P::im@port'}
+EXPECT
+Invalid identifier "P::im@port" while "strict names" in use at - line 2.
+########
+# NAME Invalid two punctuation chars
+use strict "names"; no strict "refs";
+${"main::,,"}
+EXPECT
+Invalid identifier "main::,," while "strict names" in use at - line 2.
+########
+# NAME Invalid _< name not at the start of the last part
+use strict "names"; no strict "refs";
+${"main::_x<a"}
+EXPECT
+Invalid identifier "main::_x<a" while "strict names" in use at - line 2.
+########
+# NAME Invalid _< name in the middle
+use strict "names"; no strict "refs";
+${"main::a_<b"}
+EXPECT
+Invalid identifier "main::a_<b" while "strict names" in use at - line 2.
+########
+# NAME Invalid overload-like name with package after it
+use strict "names"; no strict "refs";
+${"main::(x::y"}
+EXPECT
+Invalid identifier "main::(x::y" while "strict names" in use at - line 2.
+########
+# NAME Invalid overload-like name with a space
+use strict "names"; no strict "refs";
+${"Foo::(x y"}
+EXPECT
+Invalid identifier "Foo::(x y" while "strict names" in use at - line 2.
+########
+# NAME Invalid overload-like name with a newline
+use strict "names"; no strict "refs";
+${"main::(\n"}
+EXPECT
+Invalid identifier "main::(\n" while "strict names" in use at - line 2.
+########
 # NAME Invalid internal variable name
 use strict "names"; ${"\cTAINT"}
 EXPECT

@@ -18,8 +18,8 @@
 # There's also a module exclusion list in Porting/cmpVERSION.pl.
 
 BEGIN {
-    @INC = '..' if -f '../TestInit.pm';
-    @INC = '.'  if -f  './TestInit.pm';
+    unshift @INC, '..' if -f '../TestInit.pm';
+    unshift @INC, '.'  if -f  './TestInit.pm';
 }
 use TestInit qw(T A); # T is chdir to the top level, A makes paths absolute
 use strict;

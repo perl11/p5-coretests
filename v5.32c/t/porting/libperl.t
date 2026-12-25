@@ -44,7 +44,6 @@ BEGIN {
 }
 
 use strict;
-
 use Config;
 
 if ($Config{cc} =~ /g\+\+/) {
@@ -53,7 +52,6 @@ if ($Config{cc} =~ /g\+\+/) {
 }
 
 my $libperl_a;
-
 for my $f (qw(../libperl.a libperl.a)) {
   if (-f $f) {
     $libperl_a = $f;
@@ -81,29 +79,44 @@ END {
     unlink $nm_err_tmp if $nm_err_tmp;
 }
 
-my $fake_input;
-my $fake_style;
+my ($fake_input, $fake_style, $debugdump);
 
 if (@ARGV == 1) {
     $fake_input = shift @ARGV;
-    print "# Faking nm output from $fake_input\n";
-    if ($fake_input =~ s/\@(.+)$//) {
-        $fake_style = $1;
-        print "# Faking nm style from $fake_style\n";
-        if ($fake_style eq 'gnu' ||
-            $fake_style eq 'linux' ||
-            $fake_style eq 'freebsd') {
-            $nm_style = 'gnu'
-        } elsif ($fake_style eq 'darwin' || $fake_style eq 'osx') {
-            $nm_style = 'darwin'
-        } else {
-            die "$0: Unknown explicit nm style '$fake_style'\n";
+    if ($fake_input eq '--dump') {
+        undef $fake_input;
+        $debugdump++;
+    } else {
+        print "# Faking nm output from $fake_input\n";
+        if ($fake_input =~ s/\@(.+)$//) {
+            $fake_style = $1;
+            print "# Faking nm style from $fake_style\n";
+            if ($fake_style eq 'gnu' ||
+                $fake_style eq 'linux' ||
+                $fake_style eq 'freebsd') {
+                $nm_style = 'gnu'
+            } elsif ($fake_style eq 'darwin' || $fake_style eq 'osx') {
+                $nm_style = 'darwin'
+            } else {
+                die "$0: Unknown explicit nm style '$fake_style'\n";
+            }
         }
     }
 }
 
 unless (defined $nm_style) {
-    if ($^O eq 'linux') {
+    # clang lto needs the llvm nm
+    if ($Config{ccflags} =~ /-flto/ and $Config{incpth} =~ m|/clang/|) {
+        my ($versuffix);
+        $nm = `which llvm-nm`; chomp $nm;
+        ($versuffix) = $Config{cc} =~ /clang-((?:mp-)?\d.\d)/;
+        $nm = `which llvm-nm-$versuffix` if $versuffix and !$nm;
+        chomp $nm;
+        $nm_style = 'llvm' if -e $nm;
+    }
+    if (defined $nm_style) {
+        ; # llvm
+    } elsif ($^O eq 'linux') {
         # The 'gnu' style could be equally well be called 'bsd' style,
         # since the output format of the GNU binutils nm is really BSD.
         $nm_style = 'gnu';
@@ -117,6 +130,10 @@ unless (defined $nm_style) {
 if (defined $nm_style) {
     if ($nm_style eq 'gnu') {
         $nm = '/usr/bin/nm';
+        if ($Config{ccflags} =~ /-flto/ and $^O eq 'linux') {
+          $nm = `which gcc-nm`; chomp $nm;
+          $nm = '/usr/bin/nm' unless $nm;
+        }
     } elsif ($nm_style eq 'darwin') {
         $nm = '/usr/bin/nm';
         # With the -m option we get better information than the BSD-like
@@ -124,6 +141,8 @@ if (defined $nm_style) {
         # or 's', for example one cannot tell the difference between const
         # and non-const data symbols.
         $nm_opt = '-m';
+    } elsif ($nm_style eq 'llvm') {
+        $nm_opt = '-B'; # BSD format
     } else {
         die "$0: Unexpected nm style '$nm_style'\n";
     }
@@ -147,7 +166,7 @@ print "# nm = $nm\n";
 print "# nm_style = $nm_style\n";
 print "# nm_opt = $nm_opt\n";
 
-unless (-x $nm) {
+unless (-x $nm || -l $nm) {
     skip_all "no executable nm $nm";
 }
 
@@ -199,8 +218,9 @@ sub nm_parse_gnu {
     } else {
         die "$0: undefined current object: $line"
             unless defined $symbols->{o};
+        # -flto has pointer placeholders
         # 64-bit systems have 16 hexdigits, 32-bit systems have 8.
-        if (s/^[0-9a-f]{8}(?:[0-9a-f]{8})? //) {
+        if (s/^[0-9a-f-]{8}(?:[0-9a-f-]{8})? //) {
             if (/^[Rr] (\w+)$/) {
                 # R: read only (const)
                 $symbols->{data}{const}{$1}{$symbols->{o}}++;
@@ -238,7 +258,8 @@ sub nm_parse_gnu {
 sub nm_parse_darwin {
     my $symbols = shift;
     my $line = $_;
-    if (m{^(?:.+)?libperl\.a\((\w+\.o)\):$}) {
+    if (m{^(?:.+)?libperl\.a\((\w+\.o)\):$} ||
+        m{^(\w+\.o):$}) {
         # object file name
         $symbols->{obj}{$1}++;
         $symbols->{o} = $1;
@@ -250,6 +271,7 @@ sub nm_parse_darwin {
             # String literals can live in different sections
             # depending on the compiler and os release, assumedly
             # also linker flags.
+            s/\[no dead strip\] //;
             if (/^\(__TEXT,__(?:const|(?:asan_)?cstring|literal\d+)\) (?:non-)?external _?(\w+)(\.\w+)?$/) {
                 my ($symbol, $suffix) = ($1, $2);
                 # Ignore function-local constants like
@@ -261,17 +283,30 @@ sub nm_parse_darwin {
             } elsif (/^\(__TEXT,__text\) ((?:non-)?external) _(\w+)$/) {
                 my ($exp, $sym) = ($1, $2);
                 $symbols->{text}{$sym}{$symbols->{o}}{$exp =~ /^non/ ? 't' : 'T'}++;
-            } elsif (/^\(__DATA,__\w*?(const|data|bss|common)\w*\) (?:non-)?external _?(\w+)(\.\w+)?$/) {
+            } elsif (/^\(__DATA,__asan_globals\) ((?:non-)?external) ___asan_global_(\w+)$/) {
+                my ($exp, $sym) = ($1, $2);
+                $symbols->{data}{const}{$sym}{$symbols->{o}}++;
+            } elsif (/^\(__DATA,__\w*?(const|data|pu_bss|bss|common)\w*\) (?:non-)?external _?(\w+)(\.\w+)?$/) {
                 my ($dtype, $symbol, $suffix) = ($1, $2, $3);
                 # Ignore function-local constants like
                 # _Perl_pp_gmtime.dayname
                 return if defined $suffix;
+                $dtype = 'bss' if $dtype =~ /^pu_bss/; # -flto
+                $symbols->{data}{$dtype}{$symbol}{$symbols->{o}}++;
+            } elsif (/^\(common\) (?:non-)?external _?(\w+)(\.\w+)?$/) {
+                # Without -fno-common: PL_hash_seed, PL_minus_E, ...
+                my ($dtype, $symbol, $suffix) = ('common', $1, $2);
+                return if defined $suffix;
                 $symbols->{data}{$dtype}{$symbol}{$symbols->{o}}++;
             } elsif (/^\(__DATA,__const\) non-external _\.memset_pattern\d*$/) {
-                # Skip this, whatever it is (some inlined leakage from
-                # darwin libc?)
+                # Skip these optimized darwin libc variants
             } elsif (/^\(__TEXT,__eh_frame/) {
                 # Skip the eh_frame (exception handling) symbols.
+                return;
+            } elsif (/^\(__(TEXT|DATA),__asan_/
+                     or /^\(__TEXT,__(?:const|text)\) (?:non-)?external _(\.str\.\d|asan|switch).*/
+                     or /^\(__DATA,__(?:const|bss)\) (?:non-)?external _(switch\.table|\w+\.buf\.\d).*/) {
+                # Skip the other asan symbols
                 return;
             } elsif (/^\(__\w+,__\w+\) /) {
                 # Skip the unknown types.
@@ -292,7 +327,7 @@ sub nm_parse_darwin {
 
 my $nm_parse;
 
-if ($nm_style eq 'gnu') {
+if ($nm_style eq 'gnu' or $nm_style eq 'llvm') {
     $nm_parse = \&nm_parse_gnu;
 } elsif ($nm_style eq 'darwin') {
     $nm_parse = \&nm_parse_darwin;
@@ -310,7 +345,9 @@ while (<$nm_fh>) {
     $nm_parse->(\%symbols);
 }
 
-# use Data::Dumper; print Dumper(\%symbols);
+if ($debugdump) {
+  require Data::Dumper; print Data::Dumper::Dumper(\%symbols);
+}
 
 # Something went awfully wrong.  Wrong nm?  Wrong options?
 unless (keys %symbols) {
@@ -325,8 +362,20 @@ unless (exists $symbols{text}) {
 ok($symbols{obj}{'pp.o'}, "has object pp.o");
 ok($symbols{text}{'Perl_peep'}, "has text Perl_peep");
 ok($symbols{text}{'Perl_pp_uc'}{'pp.o'}, "has text Perl_pp_uc in pp.o");
-ok(exists $symbols{data}{const}, "has data const symbols");
-ok($symbols{data}{const}{PL_no_mem}{'globals.o'}, "has PL_no_mem");
+if ($Config{ccflags} =~ /flto/ and
+    !exists $symbols{data}{const} and
+    !exists $symbols{data}{data})
+{
+    ok(exists $symbols{data}{common}, "has data common symbols");
+    ok($symbols{data}{common}{PL_beginav}{'globals.o'}, "has PL_beginav");
+} elsif (($nm_style eq 'llvm' or $Config{ccflags} =~ /flto/)
+         and !exists $symbols{data}{const}) {
+    ok(exists $symbols{data}{data}, "has data data symbols");
+    ok($symbols{data}{data}{PL_no_mem}{'globals.o'}, "has PL_no_mem");
+} else {
+    ok(exists $symbols{data}{const}, "has data const symbols");
+    ok($symbols{data}{const}{PL_no_mem}{'globals.o'}, "has PL_no_mem");
+}
 
 my $GS  = $Config{ccflags} =~ /-DPERL_GLOBAL_STRUCT\b/ ? 1 : 0;
 my $GSP = $Config{ccflags} =~ /-DPERL_GLOBAL_STRUCT_PRIVATE/ ? 1 : 0;
@@ -438,14 +487,23 @@ if ($GSP) {
 } else {
     print "# neither -DPERL_GLOBAL_STRUCT nor -DPERL_GLOBAL_STRUCT_PRIVATE\n";
 
-    if ( !$symbols{data}{common} ) {
+    if ( !$symbols{data}{common} or %{$symbols{data}{common}} < 2) {
         # This is likely because Perl was compiled with
-        # -Accflags="-fno-common"
+        # -Accflags="-fno-common" or -flto with a single __gnu_lto_v1 key
+        # With -flto the data is in pu_bssN, collapsed to bss.
         $symbols{data}{common} = $symbols{data}{bss};
     }
 
     ok($symbols{data}{common}{PL_hash_seed}{'globals.o'}, "has PL_hash_seed");
-    ok($symbols{data}{data}{PL_ppaddr}{'globals.o'}, "has PL_ppaddr");
+    if ($Config{ccflags} =~ /flto/ and # gcc-4.8 -flto=4
+        !exists $symbols{data}{const} and
+        !exists $symbols{data}{data})
+    {
+      $symbols{data}{data} = $symbols{data}{common};
+      ok($symbols{text}{PL_ppaddr}{'globals.o'}, "has PL_ppaddr");
+    } else {
+      ok($symbols{data}{data}{PL_ppaddr}{'globals.o'}, "has PL_ppaddr");
+    }
 
     # None of the GLOBAL_STRUCT* business here.
     ok(! exists $symbols{data}{data}{PL_VarsPtr}, "has no PL_VarsPtr");
@@ -470,7 +528,9 @@ my %expected = (
     time   => 'd_time',
     );
 
-if ($Config{uselongdouble} && $Config{longdblsize} > $Config{doublesize}) {
+if ($Config{ccflags} =~ /flto/) {
+  ; # exp was inlined
+} elsif ($Config{uselongdouble} && $Config{longdblsize} > $Config{doublesize}) {
     $expected{expl} = undef; # There is no Configure symbol for expl.
 } elsif ($Config{usequadmath}) {
     $expected{expq} = undef; # There is no Configure symbol for expq.
@@ -482,6 +542,13 @@ if ($Config{uselongdouble} && $Config{longdblsize} > $Config{doublesize}) {
 # and it is used in the platforms we are supporting in this test.
 if ($Config{usedl} ) {
     $expected{dlopen} = 'd_dlopen';
+}
+
+# darwin 32bit cross does not use chmod in doio.c, skip it
+if ($^O eq 'darwin' and
+    ($Config{cc} =~ /m32/ or $Config{ccflags} =~ /m32/))
+{
+    $expected{chmod} = 'define';
 }
 
 for my $symbol (sort keys %expected) {
@@ -586,6 +653,14 @@ if (defined $nm_err_tmp) {
                     print "# $^O ignoring $nm output: $_";
                     next;
                 }
+            }
+            if (/nm: perlapi.o: no symbols/ and $Config{ccflags} =~ /-flto/) {
+                print "# -flto ignoring output $_";
+                next;
+            }
+            if (/nm: mathoms.o: no symbols/ and $Config{ccflags} =~ /-DNO_MATHOMS/) {
+                print "# NO_MATHOMS ignoring output $_";
+                next;
             }
             warn "$0: Unexpected $nm error: $_";
             $error++;

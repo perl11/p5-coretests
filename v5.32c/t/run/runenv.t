@@ -12,7 +12,7 @@ BEGIN {
     skip_all_without_config('d_fork');
 }
 
-plan tests => 106;
+plan tests => 116;
 
 my $STDOUT = tempfile();
 my $STDERR = tempfile();
@@ -206,88 +206,114 @@ try({PERL5LIB => "foo",
     '',
     '');
 
+my $usecperl = $Config::Config{usecperl}; # also with PERL_PERTURB_KEYS_DISABLED
+my $perturb = $usecperl ? "0" : "2";
+my $DEBUGGING = $Config::Config{ccflags} =~ /-DDEBUGGING/;
+
 SKIP:
 {
-    skip "NO_PERL_HASH_SEED_DEBUG set", 4
+    skip "NO_PERL_HASH_SEED_DEBUG set", 10
       if $Config{ccflags} =~ /-DNO_PERL_HASH_SEED_DEBUG\b/;
 
-    try({PERL_HASH_SEED_DEBUG => 1},
-        ['-e','1'],
-        '',
-        qr/HASH_FUNCTION =/);
+try({PERL_HASH_SEED_DEBUG => 1},
+    ['-e','1'],
+    '',
+    qr/HASH_FUNCTION =/);
 
-    try({PERL_HASH_SEED_DEBUG => 1},
-        ['-e','1'],
-        '',
-        qr/HASH_SEED =/);
+try({PERL_HASH_SEED_DEBUG => 1},
+    ['-e','1'],
+    '',
+    qr/HASH_SEED =/);
+
+try({PERL_HASH_SEED_DEBUG => 1, PERL_PERTURB_KEYS => "0"},
+    ['-e','1'],
+    '',
+    qr/PERTURB_KEYS = 0/);
+
+$perturb = $usecperl ? "0" : "1";
+try({PERL_HASH_SEED_DEBUG => 1, PERL_PERTURB_KEYS => "1"},
+    ['-e','1'],
+    '',
+    qr/PERTURB_KEYS = $perturb/);
+
+$perturb = $usecperl ? "0" : "2";
+try({PERL_HASH_SEED_DEBUG => 1, PERL_PERTURB_KEYS => "2"},
+    ['-e','1'],
+    '',
+    qr/PERTURB_KEYS = $perturb/);
+
 }
-
+    
 SKIP:
 {
-    skip "NO_PERL_HASH_ENV or NO_PERL_HASH_SEED_DEBUG set", 16
+    skip "NO_PERL_HASH_ENV or NO_PERL_HASH_SEED_DEBUG set", 20
       if $Config{ccflags} =~ /-DNO_PERL_HASH_ENV\b/ ||
          $Config{ccflags} =~ /-DNO_PERL_HASH_SEED_DEBUG\b/;
+    
+# security, disable with -t
+try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "0"},
+    ['-t', '-e','1'],
+    '',
+    '');
 
-    # special case, seed "0" implies disabled hash key traversal randomization
-    try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "0"},
-        ['-e','1'],
-        '',
-        qr/PERTURB_KEYS = 0/);
+# security, hide seed without DEBUGGING
+try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "0"},
+    ['-e','1'],
+    '',
+    $DEBUGGING ? qr/HASH_SEED = 0x\d+/ : qr/HASH_SEED = <hidden>/);
 
-    # check that setting it to a different value with the same logical value
-    # triggers the normal "deterministic mode".
-    try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "0x0"},
-        ['-e','1'],
-        '',
-        qr/PERTURB_KEYS = 2/);
+# special case, seed "0" implies disabled hash key traversal randomization
+try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "0"},
+    ['-e','1'],
+    '',
+    qr/PERTURB_KEYS = 0/);
 
-    try({PERL_HASH_SEED_DEBUG => 1, PERL_PERTURB_KEYS => "0"},
-        ['-e','1'],
-        '',
-        qr/PERTURB_KEYS = 0/);
+# check that setting it to a different value with the same logical value
+# triggers the normal "deterministic mode".
+try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "0x0"},
+    ['-e','1'],
+    '',
+    qr/PERTURB_KEYS = $perturb/);
 
-    try({PERL_HASH_SEED_DEBUG => 1, PERL_PERTURB_KEYS => "1"},
-        ['-e','1'],
-        '',
-        qr/PERTURB_KEYS = 1/);
+try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "12345678"},
+    ['-e','1'],
+    '',
+    $DEBUGGING ? qr/HASH_SEED = 0x12345678/ : qr/HASH_SEED = <hidden>/);
 
-    try({PERL_HASH_SEED_DEBUG => 1, PERL_PERTURB_KEYS => "2"},
-        ['-e','1'],
-        '',
-        qr/PERTURB_KEYS = 2/);
+try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "12"},
+    ['-e','1'],
+    '',
+    $DEBUGGING ? qr/HASH_SEED = 0x12000000/ : qr/HASH_SEED = <hidden>/);
 
-    try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "12345678"},
-        ['-e','1'],
-        '',
-        qr/HASH_SEED = 0x12345678/);
-
-    try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "12"},
-        ['-e','1'],
-        '',
-        qr/HASH_SEED = 0x12000000/);
-
-    try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "123456789"},
-        ['-e','1'],
-        '',
-        qr/HASH_SEED = 0x12345678/);
+try({PERL_HASH_SEED_DEBUG => 1, PERL_HASH_SEED => "123456789"},
+    ['-e','1'],
+    '',
+    $DEBUGGING ? qr/HASH_SEED = 0x12345678/ : qr/HASH_SEED = <hidden>/);
 
     # Test that PERL_PERTURB_KEYS works as expected.  We check that we get the same
     # results if we use PERL_PERTURB_KEYS = 0 or 2 and we reuse the seed from previous run.
+    # Note that with cperl modes 1 and 2, random and deterministic, are disabled.
+    # You always get PERTURB_KEYS=TOP, which might change the order with most read accesses.
     my @print_keys = ( '-e', '@_{"A".."Z"}=(); print keys %_');
-    for my $mode ( 0,1, 2 ) { # disabled and deterministic respectively
-        my %base_opts = ( PERL_PERTURB_KEYS => $mode, PERL_HASH_SEED_DEBUG => 1 ),
-          my ($out, $err) = runperl_and_capture( { %base_opts }, [ @print_keys ]);
-        if ($err=~/HASH_SEED = (0x[a-f0-9]+)/) {
-            my $seed = $1;
-            my($out2, $err2) = runperl_and_capture( { %base_opts, PERL_HASH_SEED => $seed }, [ @print_keys ]);
-            if ( $mode == 1 ) {
-                isnt ($out,$out2,"PERL_PERTURB_KEYS = $mode results in different key order with the same key");
-            } else {
-                is ($out,$out2,"PERL_PERTURB_KEYS = $mode allows one to recreate a random hash");
-            }
-            is ($err,$err2,"Got the same debug output when we set PERL_HASH_SEED and PERL_PERTURB_KEYS");
-        }
+    my $seed = int(rand(~1)) & 0xffff_ffff; # UINT32_MAX, ~1 might be 64bit
+    $seed++ unless $seed; # 0 is a special case, avoid.
+    for my $mode ( 0, 1, 2 ) { # disabled, random, deterministic
+      my %base_opts = ( PERL_PERTURB_KEYS => $mode, PERL_HASH_SEED_DEBUG => 1 );
+      $base_opts{PERL_HASH_SEED} = $seed unless $DEBUGGING;
+      my ($out, $err) = runperl_and_capture( { %base_opts }, [ @print_keys ]);
+      if ($DEBUGGING and $err=~/HASH_SEED = (0x[a-f0-9]+)/) {
+        $seed = $1;
+      }
+      my($out2, $err2) = runperl_and_capture( { %base_opts, PERL_HASH_SEED => $seed }, [ @print_keys ]);
+      # in cperl only mode 0 is enabled
+      if ( !$usecperl and $mode == 1 ) {
+        isnt ($out,$out2,"PERL_PERTURB_KEYS=$mode different key order with the same key");
+      } else {
+        is ($out,$out2,"PERL_PERTURB_KEYS=$mode allows one to recreate a random hash");
+      }
+      is ($err,$err2,"Same debug output with PERL_HASH_SEED=$seed and PERL_PERTURB_KEYS=$mode");
     }
+
 }
 
 # Tests for S_incpush_use_sep():
@@ -301,9 +327,11 @@ is ($err, '', 'No errors when determining @INC');
 my @default_inc = split /\n/, $out;
 
 SKIP: {
-  skip_if_miniperl("under miniperl", 3);
-if ($Config{default_inc_excludes_dot}) {
-    ok !(grep { $_ eq '.' } @default_inc), '. is not in @INC';
+  if (is_miniperl() or !$Config{default_inc_excludes_dot}) {
+    is ($default_inc[-1], '.', '. is last in @INC');
+    skip('Not testing unsafe @INC when it includes . by default', 2);
+  } else {
+    ok (! grep { $_ eq '.' } @default_inc, '. is not in @INC');
     ($out, $err) = runperl_and_capture({ PERL_USE_UNSAFE_INC => 1 }, [@dump_inc]);
 
     is ($err, '', 'No errors when determining unsafe @INC');
@@ -311,12 +339,8 @@ if ($Config{default_inc_excludes_dot}) {
     my @unsafe_inc = split /\n/, $out;
 
     ok (eq_array([@unsafe_inc], [@default_inc, '.']), '. last in unsafe @INC')
-        or diag 'Unsafe @INC is: ', @unsafe_inc;
-}
-else {
-    is ($default_inc[-1], '.', '. is last in @INC');
-    skip('Not testing unsafe @INC when it includes . by default', 2);
-}
+      or diag 'Unsafe @INC is: ', @unsafe_inc;
+  }
 }
 
 my $sep = $Config{path_sep};

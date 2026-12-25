@@ -175,6 +175,42 @@
         code    => 'f(1,2,3)',
     },
 
+    'call::sub::sig_3_params_3_args' => {
+        desc    => 'signature function call with 3 params',
+        setup   => '
+                    no warnings "experimental::signatures";
+                    use feature "signatures";
+                    my $self = {}; sub sig ($a, $b, $c) {}',
+        code    => 'sig($self,1,2)',
+    },
+
+    'call::sub::sig_3_params_1_arg_' => {
+        desc    => 'signature function call with 3 params, 1 arg',
+        setup   => '
+                    no warnings "experimental::signatures";
+                    use feature "signatures";
+                    my $self = {}; sub sig ($a, $b = 1, $c = 2) {}',
+        code    => 'sig($self)',
+    },
+
+    'call::sub::sig_3_params_1_arg_lexpkg' => {
+        desc    => 'signature function call with 3 params, 1 arg, lex/package defaults',
+        setup   => '
+                    no warnings "experimental::signatures";
+                    use feature "signatures";
+                    local $::x = 1;
+                    my $self = {}; sub sig ($a, $b = $a, $c = $::x) {}',
+        code    => 'sig($self)',
+    },
+
+    'call::sub::sig_3_params_1_arg_expr' => {
+        desc    => 'signature function call with 3 params, 1 arg, expression defaults',
+        setup   => '
+                    no warnings "experimental::signatures";
+                    use feature "signatures";
+                    my $self = {}; sub sig ($a, $b = $a+1, $c = $b++) {}',
+        code    => 'sig($self)',
+    },
 
     'expr::array::lex_1const_0' => {
         desc    => 'lexical $array[0]',
@@ -212,7 +248,6 @@
         code    => '($r||0)->[0][0][0]',
     },
 
-
     'expr::array::pkg_1const_0' => {
         desc    => 'package $array[0]',
         setup   => '@a = (1)',
@@ -247,6 +282,28 @@
         desc    => '(package expr)->[const][const][const]',
         setup   => '$r = [[[1,2]]]',
         code    => '($r||0)->[0][0][0]',
+    },
+
+    # compare to expr::array::lex_1const_0
+    'expr::array::shaped' => {
+        desc    => 'shaped @a[$var]',
+        setup   => 'my int $i=0; my @a[5]',
+        code    => '$a[$i]',
+    },
+    'expr::array::shaped_int' => {
+        desc    => 'shaped int @a[$var]',
+        setup   => 'my int $i=0; my int @a[5]',
+        code    => '$a[$i]',
+    },
+    'expr::array::shaped_const' => {
+        desc    => 'shaped @a[const]',
+        setup   => 'my @a[5]',
+        code    => '$a[0]',
+    },
+    'expr::array::shaped_const_int' => {
+        desc    => 'shaped int @a[const]',
+        setup   => 'my int @a[5]',
+        code    => '$a[0]',
     },
 
     'expr::array::lex_bool_empty' => {
@@ -384,7 +441,7 @@
     },
     'expr::hash::bool_full' => {
         desc    => 'non-empty lexical hash in boolean context',
-        setup   => 'my %h = 1..10;',
+        setup   => 'my %h = 1..10',
         code    => '!%h',
     },
 
@@ -393,7 +450,7 @@
         map {
             sprintf('expr::hash::notexists_lex_keylen%04d',$_) => {
                 desc    => 'exists on non-key of length '. $_,
-                setup   => 'my %h; my $key = "A" x ' . $_ . '; $h{$key."x"} = 1;',
+                setup   => 'my %h; my $key = "A" x ' . $_ . '; $h{$key."x"} = 1',
                 code    => 'exists $h{$key}',
             },
         } (
@@ -915,7 +972,7 @@
     },
     'expr::aassign::lh_2ts' => {
         desc    => 'assign 2 temp strings to empty lexical hash',
-        setup   => 'my %h',
+        setup   => 'no strict "hashpairs"; my %h',
         code    => '%h = (); %h = map $_, qw(k1 abc k2 defg);',
     },
     'expr::aassign::lhn_2s' => {
@@ -925,11 +982,32 @@
     },
     'expr::aassign::lhn_2ts' => {
         desc    => 'assign 2 temp strings to non-empty lexical hash',
-        setup   => 'my %h = qw(k1 abc k2 defg);',
+        setup   => 'no strict "hashpairs"; my %h = qw(k1 abc k2 defg);',
         code    => '%h = map $_, qw(k1 abc k2 defg);',
     },
 
 
+    'expr::add::fast_arith_o' => {
+        desc    => 'fast overflow to double with add',
+        setup   => 'my $a = 1<<$Config{ivsize}*8 - 1; my $b = 1',
+        code    => '$a + $b',
+    },
+    'expr::multiply::fast_arith_o' => {
+        desc    => 'fast overflow to double with multiply',
+        setup   => 'my $a = 1<<$Config{ivsize}*8 - 1; my $b = 2',
+        code    => '$a * $b',
+    },
+    'expr::add::fast_arith' => {
+        desc    => 'fast arithmetic with add',
+        setup   => 'my $a = 0xFF; my $b = 1',
+        code    => '$a + $b',
+    },
+    'expr::multiply::fast_arith' => {
+        desc    => 'fast arithmetic with multiply',
+        setup   => 'my $a = 0xFF; my $b = 2',
+        code    => '$a * $b',
+    },
+ 
     'expr::arith::add_lex_ii' => {
         desc    => 'add two integers and assign to a lexical var',
         setup   => 'my ($x,$y,$z) = 1..3;',
@@ -1698,6 +1776,21 @@
         code    => '$x = ref $r',
     },
 
+    'func::length::fast_bool' => {
+        desc    => 'if length($nomagic) in boolean context',
+        setup   => 'my $r = "boo"',
+        code    => '!length $r',
+    },
+    'func::length::slow_bool' => {
+        desc    => 'if length($blessed) slow path in boolean context',
+        setup   => 'my $a=""; my $r = bless \$a, "Internals"',
+        code    => '!length $r',
+    },
+    'func::length::fast_scalar' => {
+        desc    => 'length($nomagic) in scalar context',
+        setup   => 'my $r = "boo"',
+        code    => 'length $r',
+    },
 
 
     'func::sort::num' => {

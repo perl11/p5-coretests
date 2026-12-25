@@ -13,7 +13,7 @@ BEGIN {
     unshift @INC, '../lib';
 }
 
-plan 2285;
+plan 2290;
 
 use v5.10; # state
 use B qw(svref_2object
@@ -22,7 +22,9 @@ use B qw(svref_2object
          OPpASSIGN_COMMON_AGG
          OPpTRUEBOOL
          OPpMAYBE_TRUEBOOL
+         OPpLENGTH_MAYBE_TRUEBOOL
          OPpASSIGN_TRUEBOOL
+         OPpTARGET_MY
       );
 
 # for debugging etc. Basic dump of an optree
@@ -215,6 +217,21 @@ is svref_2object(sub { "@_" })->ROOT->first->last->name, 'join',
   'qq"@_" optimised from stringify(join(...)) to join(...)';
 
 
+# $lex = "..." assigns with OPpTARGET_MY, without a stringify [perl #101640]
+{
+    my $op = svref_2object(sub { my ($x, $a, $b, $c); $x = "$a-$b$c" })
+               ->ROOT->first->last;
+    is $op->name, 'multiconcat', '$lex = "$a-$b$c" optimised to multiconcat';
+    ok $op->private & OPpTARGET_MY, '$lex = "$a-$b$c" multiconcat TARGET_MY';
+    $op = svref_2object(sub { my ($x, $a, $b); $x = "$a$b" })
+               ->ROOT->first->last;
+    is $op->name, 'null', '$lex = "$a$b" stringify optimised away';
+    $op = $op->first->sibling;
+    is $op->name, 'concat', '$lex = "$a$b" concat';
+    ok $op->private & OPpTARGET_MY, '$lex = "$a$b" concat TARGET_MY';
+}
+
+
 # Check that certain ops, when in boolean context, have the
 # right private "is boolean" or "maybe boolean" flags set.
 #
@@ -229,7 +246,7 @@ for my $ops (
     #  ---------   ----------  ------- -----------------  ----------------
     [ 'aassign',  '(@pkg = @lex)',[],  OPpASSIGN_TRUEBOOL,0,                ],
     [ 'grepwhile','grep($_,1)',   [],  OPpTRUEBOOL,       0,                ],
-    [ 'length',   'length($x)',   [],  OPpTRUEBOOL,       0,                ],
+    [ 'length',  'length($x)',    [],  OPpTRUEBOOL,OPpLENGTH_MAYBE_TRUEBOOL ],
     [ 'padav',    '@lex',         [],  OPpTRUEBOOL,       0,                ],
     [ 'padav',    'scalar @lex',  [0], OPpTRUEBOOL,       0,                ],
     [ 'padhv',    '%lex',         [],  OPpTRUEBOOL,       OPpMAYBE_TRUEBOOL ],
@@ -435,7 +452,7 @@ for my $ops (
                 print STDERR "Can't find $op_name op in optree for '$code'.\n";
                 print STDERR "This test needs to be rewritten\n";
                 print STDERR "seq_offset=$seq_offset op_path=(@orig_op_path)\n";
-                print STDERR "optree=\n$optree";
+                print STDERR "expr name=$expr->name\noptree=\n$optree";
                 exit 1;
             }
 

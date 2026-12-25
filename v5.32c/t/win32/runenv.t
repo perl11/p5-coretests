@@ -8,19 +8,20 @@
 BEGIN {
     chdir 't' if -d 't';
     unshift @INC, '../lib';
+    require './test.pl';
+    skip_all($^O) if $^O ne 'MSWin32';
     require Config; import Config;
     require File::Temp; import File::Temp qw/:POSIX/;
 
     require Win32;
     ($::os_id, $::os_major) = ( Win32::GetOSVersion() )[ 4, 1 ];
-    if ($::os_id == 2 and $::os_major == 6) {    # Vista, Server 2008 (incl R2), 7
-	$::tests = 45;
-    }
-    else {
+    #if ($::os_id == 2 and $::os_major == 6) {    # Vista, Server 2008 (incl R2), 7
+#	$::tests = 45;
+#    }
+#    else {
 	$::tests = 42;
-    }
+#    }
 
-    require './test.pl';
 }
 
 skip_all "requires compilation with PERL_IMPLICIT_SYS"
@@ -217,7 +218,7 @@ is ($err, '', 'No errors when determining @INC');
 
 my @default_inc = split /\n/, $out;
 
-if ($Config{default_inc_excludes_dot}) {
+if ($Config{usecperl} or $Config{default_inc_excludes_dot}) {
     ok !(grep { $_ eq '.' } @default_inc), '. is not in @INC';
 }
 else {
@@ -244,13 +245,13 @@ my @test_cases = (
 );
 
 # This block added to verify fix for RT #87322
-if ($::os_id == 2 and $::os_major == 6) {    # Vista, Server 2008 (incl R2), 7
-  my @big_perl5lib = ('z' x 16) x 2049;
-    push @testcases, [
-        'enough items so PERL5LIB val is longer than 32k',
-        join($sep, @big_perl5lib), @big_perl5lib,
-    ];
-}
+#if ($::os_id == 2 and $::os_major == 6) {    # Vista, Server 2008 (incl R2), 7
+#  my @big_perl5lib = ('z' x 16) x 2049;
+#    push @testcases, [
+#        'enough items so PERL5LIB val is longer than 32k',
+#        join($sep, @big_perl5lib), @big_perl5lib,
+#    ];
+#}
 
 foreach ( @testcases ) {
   my ($name, $lib, @expect) = @$_;

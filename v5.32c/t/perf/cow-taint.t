@@ -10,16 +10,18 @@
 # might be indicated merely by this test file taking unusually long to
 # run, rather than actually timing out.
 #
-# This is similar to t/perf/speed.t but tests performance regressions specific
-# to taint.
+# This is similar to t/perf/cow-timeout.t but tests performance regressions
+# specific to taint.
 #
 
 BEGIN {
     chdir 't' if -d 't';
-    @INC = ('../lib');
+    unshift @INC, ('../lib');
     require Config; import Config;
     require './test.pl';
     skip_all_if_miniperl("No Scalar::Util under miniperl");
+    skip_all("timing test under -fsanitize=address")
+        if $Config::Config{ccflags} =~ /-fsanitize=address/;
 }
 
 use strict;

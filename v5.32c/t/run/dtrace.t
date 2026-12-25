@@ -1,28 +1,50 @@
 #!./perl
 
-my $Perl;
-my $dtrace;
+my ($Perl, @dtrace);
+my $lockfile = "dtrace.lock";
 
 BEGIN {
     chdir 't' if -d 't';
-    unshift @INC, '../lib';
+    unshift @INC, ('.', '../lib');
     require './test.pl';
 
     skip_all_without_config("usedtrace");
 
-    $dtrace = $Config::Config{dtrace};
-
+    @dtrace = ($Config::Config{dtrace});
     $Perl = which_perl();
 
-    `$dtrace -V` or skip_all("$dtrace unavailable");
+    my $result = `@dtrace -V` or skip_all("@dtrace unavailable");
+    #if ($ENV{TEST_JOBS} and int($ENV{TEST_JOBS}) > 1 and $^O eq 'darwin') {
+      # interferes with fresh_perl => SEGV
+      # skip_all("dtrace darwin with parallel testing. unset TEST_JOBS");
+    #}
 
-    my $result = `$dtrace -qnBEGIN -c'$Perl -e 1' 2>&1`;
-    $? && skip_all("Apparently can't probe using $dtrace (perhaps you need root?): $result");
+    $result = `@dtrace -qZnBEGIN -c'$Perl -e 1' 2>&1`;
+    if ($? and $^O eq 'darwin') {
+        if ($result =~ /dtrace: system integrity protection is on/) {
+            skip_all("Workaround: csrutil disable; csrutil enable --without dtrace");
+        }
+        @dtrace = ('sudo','-n',@dtrace);
+        $result = `@dtrace -qZnBEGIN -c'$Perl -e 1' 2>&1`;
+    }
+    $? &&
+      skip_all("Apparently can't probe using @dtrace (perhaps you need root?): $result");
+    if ($result =~ /dtrace: system integrity protection is on/) {
+        skip_all("Workaround: csrutil disable; csrutil enable --without dtrace");
+    }
+
+    $lockfile = "dtrace.lock";
+    -f $lockfile && sleep(5+rand()) &&
+      skip_all("$lockfile exists. Tests cannot run concurrently");
+    my $fh;
+    open $fh, ">", $lockfile;
+    print $fh $$;
+    close $fh;
 }
+END { unlink $lockfile; }
 
 use strict;
 use warnings;
-use IPC::Open2;
 
 plan(tests => 9);
 
@@ -42,22 +64,22 @@ dtrace_like(
         My::outer();
         Your::inner();',
 
-    'sub-entry { printf("-> %s::%s at %s line %d!\n", copyinstr(arg3), copyinstr(arg0), copyinstr(arg1), arg2) }
-     sub-return { printf("<- %s::%s at %s line %d!\n", copyinstr(arg3), copyinstr(arg0), copyinstr(arg1), arg2) }',
+    'perl$target:::sub-entry { printf("-> %s::%s at %s line %d!\n", copyinstr(arg3), copyinstr(arg0), copyinstr(arg1), arg2) }
+     perl$target:::sub-return { printf("<- %s::%s at %s line %d!\n", copyinstr(arg3), copyinstr(arg0), copyinstr(arg1), arg2) }',
 
-     qr/-> My::outer at - line 2!
--> Your::inner at - line 4!
-<- Your::inner at - line 4!
-<- My::outer at - line 2!
--> Your::inner at - line 4!
-<- Your::inner at - line 4!/,
+     qr/-> My::outer at tmp.* line 2!
+-> Your::inner at tmp.* line 4!
+<- Your::inner at tmp.* line 4!
+<- My::outer at tmp.* line 2!
+-> Your::inner at tmp.* line 4!
+<- Your::inner at tmp.* line 4!/,
 
     'traced multiple function calls',
 );
 
 dtrace_like(
     '1',
-    'phase-change { printf("%s -> %s; ", copyinstr(arg1), copyinstr(arg0)) }',
+    'perl$target:::phase-change { printf("%s -> %s; ", copyinstr(arg1), copyinstr(arg0)) }',
     qr/START -> RUN; RUN -> DESTRUCT;/,
     'phase changes of a simple script',
 );
@@ -82,7 +104,7 @@ dtrace_like(<< 'MAGIC_OP',
     END { $x++ }
 MAGIC_OP
 
-    'phase-change { printf("%s -> %s; ", copyinstr(arg1), copyinstr(arg0)) }',
+    'perl$target:::phase-change { printf("%s -> %s; ", copyinstr(arg1), copyinstr(arg0)) }',
 
      qr/START -> CHECK; CHECK -> INIT; INIT -> RUN; RUN -> END; END -> DESTRUCT;/,
 
@@ -103,12 +125,12 @@ PHASES
     '
     BEGIN { starting = 1 }
 
-    phase-change                            { phase    = arg0 }
-    phase-change /copyinstr(arg0) == "RUN"/ { starting = 0 }
-    phase-change /copyinstr(arg0) == "END"/ { ending   = 1 }
+    perl$target:::phase-change                            { phase    = copyinstr(arg0) }
+    perl$target:::phase-change /copyinstr(arg0) == "RUN"/ { starting = 0 }
+    perl$target:::phase-change /copyinstr(arg0) == "END"/ { ending   = 1 }
 
-    sub-entry /copyinstr(arg0) != copyinstr(phase) && (starting || ending)/ {
-        printf("%s during %s; ", copyinstr(arg0), copyinstr(phase));
+    perl$target:::sub-entry /copyinstr(arg0) != phase && (starting || ending)/ {
+        printf("%s during %s; ", copyinstr(arg0), phase);
     }
     ',
 
@@ -123,7 +145,7 @@ dtrace_like(<< 'PERL_SCRIPT',
     chop $tmp;
 PERL_SCRIPT
     << 'D_SCRIPT',
-    op-entry { printf("op-entry <%s>\n", copyinstr(arg0)) }
+    perl$target:::op-entry { printf("op-entry <%s>\n", copyinstr(arg0)) }
 D_SCRIPT
     [
         qr/op-entry <subst>/,
@@ -132,66 +154,83 @@ D_SCRIPT
     'basic op probe',
 );
 
-dtrace_like(<< 'PERL_SCRIPT',
-    BEGIN {unshift @INC, '../lib'}
-    use strict;
+if (is_miniperl()) {
+  # dies when loading XSLoader
+  ok(1, "SKIP miniperl");
+  ok(1, "SKIP miniperl");
+  exit;
+}
+
+my $tmp = tempfile();
+open my $fh,'>',$tmp;
+print $fh "42";
+close $fh;
+
+dtrace_like(<< "PERL_SCRIPT",
+    BEGIN { \@INC = ('.', '../lib') }
+    use vars;
     require HTTP::Tiny;
-    do "./run/dtrace.pl";
+    do "./$tmp";
 PERL_SCRIPT
     << 'D_SCRIPT',
-    loading-file { printf("loading-file <%s>\n", copyinstr(arg0)) }
-    loaded-file  { printf("loaded-file <%s>\n", copyinstr(arg0)) }
+    perl$target:::load-entry   { printf("load-entry <%s>\n", copyinstr(arg0)) }
+    perl$target:::load-return  { printf("load-return <%s>\n", copyinstr(arg0)) }
 D_SCRIPT
     [
-        # the original test made sure that each file generated a loading-file then a loaded-file,
-        # but that had a race condition when the kernel would push the perl process onto a different
-        # CPU, so the DTrace output would appear out of order
-        qr{loading-file <strict\.pm>.*loading-file <HTTP/Tiny\.pm>.*loading-file <run/dtrace\.pl>}s,
-        qr{loaded-file <strict\.pm>.*loaded-file <HTTP/Tiny\.pm>.*loaded-file <run/dtrace\.pl>}s,
+      # the original test made sure that each file generated a load-entry then a load-return,
+      # but that had a race condition when the kernel would push the perl process onto a different
+      # CPU, so the DTrace output would appear out of order
+      qr{load-entry <vars\.pm>.*load-entry <HTTP/Tiny\.pm>.*load-entry <\Q./$tmp\E>}s,
+      qr{load-return <vars\.pm>.*load-return <HTTP/Tiny\.pm>.*load-return <\Q./$tmp\E>}s,
     ],
-    'loading-file, loaded-file probes',
+    'load-entry, load-return probes',
 );
+unlink $tmp;
 
 sub dtrace_like {
-    my $perl     = shift;
-    my $probes   = shift;
-    my $expected = shift;
-    my $name     = shift;
-
-    my ($reader, $writer);
-
-    my $pid = open2($reader, $writer,
-        $dtrace,
-        '-q',
-        '-n', 'BEGIN { trace("ready!\n") }', # necessary! see below
-        '-n', $probes,
-        '-c', $Perl,
-    );
-
-    # wait until DTrace tells us that it is initialized
-    # otherwise our probes won't properly fire
-    chomp(my $throwaway = <$reader>);
-    $throwaway eq "ready!" or die "Unexpected 'ready!' result from DTrace: $throwaway";
-
-    # now we can start executing our perl
-    print $writer $perl;
-    close $writer;
-
-    # read all the dtrace results back in
+    my ($perl, $probes, $expected, $name) = @_;
+    my ($fh, $tmp, $src);
+    $tmp = tempfile();
+    $src = $tmp . ".pl";
+    $tmp .= ".d";
+    open $fh, ">", $tmp;
+    print $fh $probes;
+    close $fh;
+    register_tempfile($tmp, $src);
+    open $fh, ">", $src;
+    print $fh $perl;
+    close $fh;
     local $/;
-    my $result = <$reader>;
+    my $result = `@dtrace -q -s $tmp -c"$Perl $src"`;
 
     # make sure that dtrace is all done and successful
-    waitpid($pid, 0);
     my $child_exit_status = $? >> 8;
-    die "Unexpected error from DTrace: $result"
-        if $child_exit_status != 0;
-
-    if (ref($expected) eq 'ARRAY') {
-        like($result, $_, $name) for @$expected;
+    unlink($tmp); unlink($src);
+    if ($child_exit_status != 0) {
+      ok(0, "DTrace error: $result");
+      if (ref($expected) eq 'ARRAY') {
+        shift @$expected;
+        ok(0, "SKIP") for @$expected;
+      }
+      return;
     }
-    else {
-        like($result, $expected, $name);
+
+    undef $::TODO;
+  TODO: {
+      if ($name =~ / #TODO(.*)/) {
+          $::TODO = $1 ? $1 : $^O;
+          $name =~ s/ #TODO.*//;
+      }
+      if (ref($expected) eq 'ARRAY') {
+        for (@$expected) {
+          like($result, $_, $name)
+            or diag($result);
+        }
+      }
+      else {
+        like($result, $expected, $name)
+          or diag($result);
+      }
     }
 }
 

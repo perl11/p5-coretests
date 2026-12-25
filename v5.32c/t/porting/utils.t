@@ -17,10 +17,12 @@
 # script.
 
 BEGIN {
-    @INC = '..' if -f '../TestInit.pm';
+    unshift @INC, '..' if -f '../TestInit.pm';
 }
 use TestInit qw(T); # T is chdir to the top level
 use strict;
+use Config;
+use File::Spec;
 
 require './t/test.pl';
 
@@ -42,7 +44,11 @@ close $fh or die $!;
 open $fh, '<', 'utils.lst' or die "Can't open utils.lst: $!";
 while (<$fh>) {
     die unless  m!^(\S+)!;
-    push @maybe, $1;
+    if ($Config{d_cplusplus} and m|cpan/B-C/blib/script/|) {
+      print "# skip $_ with C++\n";
+    } else {
+      push @maybe, $1;
+    }
     $maybe[$#maybe] .= '.com' if $^O eq 'VMS';
 }
 close $fh or die $!;
@@ -55,7 +61,7 @@ close $fh or die $!;
 my @victims = (qw(installman installperl regen_perly.pl regen/uconfig_h.pl));
 my %excuses = (
                'Porting/git-deltatool' => 'Git::Wrapper',
-               'Porting/podtidy' => 'Pod::Tidy',
+               'Porting/podtidy'       => 'Pod::Tidy',
                'Porting/leakfinder.pl' => 'XS::APItest',
               );
 
@@ -76,14 +82,27 @@ foreach (@maybe) {
 
 printf "1..%d\n", scalar @victims;
 
-foreach my $victim (@victims) {
- SKIP: {
-        skip ("$victim uses $excuses{$victim}, so can't test with just core modules")
-            if $excuses{$victim};
+# A previous CPAN installation will cause XS conflicts
+my ($have_sitearch, $site_excuse);
+if (-d $Config{installsitearch}
+    and -e File::Spec->catfile($Config{installsitearch}, "HTML", "Parser.pm"))
+{
+    $have_sitearch = 1;
+    $site_excuse = { 'utils/pod2html' => "HTML/Parser.pm" };
+}
 
-        my $got = runperl(switches => ['-c'], progfile => $victim, stderr => 1, nolib => 1);
-        is($got, "$victim syntax OK\n", "$victim compiles")
-            or diag("when executing perl with '-c $victim'");
+foreach my $victim (@victims) {
+  SKIP: {
+    local $::TODO;  
+    skip ("$victim uses $excuses{$victim}, so can't test with just core modules")
+      if $excuses{$victim};
+    if ($have_sitearch and $site_excuse->{$victim}) {
+        $::TODO = "$site_excuse->{$victim} already installed in sitearch, with possible XS binary incompatibility";
+    }
+
+    my $got = runperl(switches => ['-c'], progfile => $victim, stderr => 1, nolib => 1);
+    is($got, "$victim syntax OK\n", "$victim compiles")
+      or diag("when executing perl with '-c $victim'");
     }
 }
 

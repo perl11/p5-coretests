@@ -1,7 +1,7 @@
 #!perl
 BEGIN {
     chdir 't' if -d 't';
-    @INC = "../lib";
+    unshift @INC, "../lib";
     require './test.pl';
 }
 
@@ -22,12 +22,9 @@ sub exn {
 }
 
 like(exn('my $h = { "x" x 2**31, undef }'),
-     qr/^\QSorry, hash keys must be smaller than 2**31 bytes\E\b/,
+     qr/^panic: hash key too long/,
      "hash constructed with huge key");
 
-TODO: {
-    local $TODO = "Doesn't yet work with OP_MULTIDEREF";
-    like(exn('my %h; %h{ "x" x 2**31 } = undef'),
-         qr/^\QSorry, hash keys must be smaller than 2**31 bytes\E\b/,
-         "assign to huge hash key");
-}
+like(exn('my %h; %h{ "x" x 2**31 } = undef'),
+     qr/^panic: hash key too long/,
+     "assign to huge hash key");

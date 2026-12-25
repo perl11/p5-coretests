@@ -4,7 +4,7 @@ package main;
 
 BEGIN {
     chdir 't';
-    @INC = "../lib";
+    unshift @INC, "../lib";
     # Do not require test.pl, this file has its own framework.
 }
 
@@ -46,17 +46,16 @@ podcheck.t - Look for possible problems in the Perl pods
 
 =head1 SYNOPSIS
 
- cd t
- ./perl -I../lib porting/podcheck.t [--show_all] [--cpan] [--deltas]
+ ./perl -Ilib t/porting/podcheck.t [--show_all] [--cpan] [--deltas]
                                     [--counts] [--pedantic] [FILE ...]
 
- ./perl -I../lib porting/podcheck.t --add_link MODULE ...
+ ./perl -Ilib t/porting/podcheck.t --add_link MODULE ...
 
- ./perl -I../lib porting/podcheck.t --regen
+ ./perl -Ilib t/porting/podcheck.t --regen
 
 =head1 DESCRIPTION
 
-podcheck.t is an extension of Pod::Checker.  It looks for pod errors and
+podcheck.t is an extension of L<Pod::Checker>.  It looks for pod errors and
 potential errors in the files given as arguments, or if none specified, in all
 pods in the distribution workspace, except certain known special ones
 (specified below).  It does additional checking beyond that done by
@@ -219,8 +218,7 @@ to that database.
 
 For example,
 
-    cd t
-    ./perl -I../lib porting/podcheck.t --add_link Unicode::Casing
+    ./perl -Ilib t/porting/podcheck.t --add_link Unicode::Casing
 
 causes the external module "Unicode::Casing" to be added to the database, so
 C<LE<lt>Unicode::CasingE<gt>> will be considered valid.
@@ -1600,7 +1598,12 @@ sub is_pod_file {
             # Otherwise fail it here and no reason to process it further.
             # (But the test count will be off too)
             ok(0, "Can't open '$filename': $!")
-                                            if -r $filename && ! -l $filename;
+              if -r $filename && ! -l $filename;
+            return;
+        }
+        if (-s $filename > 1_000_000_000) {
+            # don't slurp >1MB logfiles
+            ok(0, "Skip overlarge '$filename': size=".(-s $filename));
             return;
         }
         <$candidate>;
@@ -1695,7 +1698,7 @@ if ($has_input_files) {
 else { # No input files -- go find all the possibilities.
     if ($regen) {
         $copy_fh = open_new($known_issues);
-        note("Regenerating $known_issues, please be patient...");
+        note("Regenerating t/porting/known_pod_issues.dat, please be patient...");
         print $copy_fh $HEADER;
     }
 
@@ -2156,15 +2159,14 @@ if (! $regen
     note("The following files were not found: "
          . join ", ", sort keys %known_problems);
     note("They will automatically be removed from the db the next time");
-    note("  cd t; ./perl -I../lib porting/podcheck.t --regen");
+    note("  ./perl -Ilib t/porting/podcheck.t --regen");
     note("is run");
 }
 
 my $how_to = <<EOF;
    run this test script by hand, using the following formula (on
    Un*x-like machines):
-        cd t
-        ./perl -I../lib porting/podcheck.t --regen
+        ./perl -Ilib t/porting/podcheck.t --regen
 EOF
 
 if (%files_with_unknown_issues) {
@@ -2184,7 +2186,7 @@ following:
 
 1) If a problem is about a link to an unknown module or man page that
    you know exists, re-run the command something like:
-      ./perl -I../lib porting/podcheck.t --add_link MODULE man_page ...
+      ./perl -Ilib t/porting/podcheck.t --add_link MODULE man_page ...
    (MODULEs should look like Foo::Bar, and man_pages should look like
    bar(3c); don't do this for a module or man page that you aren't sure
    about; instead treat as another type of issue and follow the

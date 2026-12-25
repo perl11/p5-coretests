@@ -20,7 +20,7 @@ BEGIN {
 use warnings;
 use strict;
 
-plan 2583;
+plan 2597;
 
 use B ();
 
@@ -49,7 +49,7 @@ use B ();
     # op counts for the sub.
 
     sub test_opcount {
-        my ($debug, $desc, $coderef, $expected_counts) = @_;
+        my ($debug, $desc, $coderef, $expected_counts, $code) = @_;
 
         %counts = ();
         B::walkoptree(B::svref_2object($coderef)->ROOT,
@@ -68,7 +68,8 @@ use B ();
         }
         ok(!@exp, $desc);
         if (@exp) {
-            diag($_) for @exp;
+            diag($code);
+            diag($_) for @exp; 0
         }
     }    
 }
@@ -93,7 +94,6 @@ test_opcount(0, "basic aelemfast",
                 sub { for my $x (1..$ARGV[0]) { 1; } },
                 {
                      aelemfast => 1,
-                     and       => 1,
                      const     => 1,
                      enteriter => 1,
                      iter      => 1,
@@ -112,7 +112,6 @@ test_opcount(0, "basic aelemfast",
                 sub { for my $x (1..$ARGV[0]) { $x; } },
                 {
                      aelemfast => 1,
-                     and       => 1,
                      const     => 1,
                      enteriter => 1,
                      iter      => 1,
@@ -182,7 +181,7 @@ test_opcount(0, "basic aelemfast",
                             $c{$top} = 1
                         }
 
-                        ::test_opcount(0, $sub, $coderef, \%c);
+                        ::test_opcount(0, $sub, $coderef, \%c, $sub);
                     }
                 }
             }
@@ -261,6 +260,141 @@ test_opcount(0, 'multideref exists',
                 },
             );
 
+# various signature things
+
+{
+    #use feature 'signatures';
+    #no warnings 'experimental::signatures';
+
+
+    my $lex;
+    our $pkg;
+    my @array;
+
+    test_opcount(0, 'basic signature',
+                    sub ($a, $b) { },
+                    {
+                        signature  => 1,
+                        nextstate  => 1,
+                    },
+                );
+
+    test_opcount(0, 'signature with all-optimised defaults',
+                    sub ($a=undef, $b=0, $c=1, $d=2, $e="foo",
+                         $f=$lex, $g=$pkg) { },
+                    {
+                        signature  => 1,
+                        nextstate  => 2,
+                        sassign    => 1,
+                        add        => 0,
+                    },
+                );
+
+    test_opcount(0, 'signature with TARGMY default',
+                    sub ($a=$lex+1) { },
+                    {
+                        signature  => 1,
+                        nextstate  => 2,
+                        sassign    => 0,
+                        add        => 1,
+                    },
+                );
+
+    test_opcount(0, 'signature with non-TARGMY default',
+                    sub ($a=/foo/) { },
+                    {
+                        signature  => 1,
+                        nextstate  => 2,
+                        sassign    => 1,
+                        match      => 1,
+                    },
+                );
+
+    test_opcount(0, 'signature with peep-optimised default',
+                    sub ($a=$array[0]) { },
+                    {
+                        signature  => 1,
+                        nextstate  => 2,
+                        sassign    => 1,
+                        aelemfast_lex  => 1,
+                        aelem      => 0,
+                    },
+                );
+
+}
+
+# test fake OP_SIGNATURE optimisation
+
+test_opcount(0, 'stuff after slurpy fake sig not optimised',
+                sub { my (@a, $b) = @_; 1; },
+                {
+                    signature  => 0,
+                },
+            );
+
+test_opcount(0, 'with label fake sig not optimised',
+                sub { FOO: my ($a, $b) = @_; 1; },
+                {
+                    signature  => 0,
+                },
+            );
+
+test_opcount(0, 'non-void fake sig not optimised',
+                sub { my ($a, $b) = @_; },
+                {
+                    signature  => 0,
+                },
+            );
+
+SKIP: {
+    use Config;
+    if ($^V < v5.25.2c && $Config{ccflags} !~ /PERL_FAKE_SIGNATURE\b/) {
+        skip "not built with PERL_FAKE_SIGNATURE", 4;
+    }
+
+    test_opcount(0, 'basic fake sig',
+                    sub { my ($a, $b) = @_; 1 },
+                    {
+                        signature  => 1,
+                        nextstate  => 2,
+                        padrange   => 0,
+                        padsv      => 0,
+                    },
+                );
+
+
+    test_opcount(0, 'fake sig with undef',
+                    sub { my ($a, undef, $b) = @_; 1 },
+                    {
+                        signature  => 1,
+                        nextstate  => 2,
+                        padrange   => 0,
+                        padsv      => 0,
+                    },
+                );
+
+    test_opcount(0, 'fake sig with slurpy array',
+                    sub { my ($a, @b) = @_; 1 },
+                    {
+                        signature  => 1,
+                        nextstate  => 2,
+                        padrange   => 0,
+                        padsv      => 0,
+                    },
+                );
+
+    test_opcount(0, 'fake sig with slurpy hash',
+                    sub { my ($a, %b) = @_; 1 },
+                    {
+                        signature  => 1,
+                        nextstate  => 2,
+                        padrange   => 0,
+                        padsv      => 0,
+                    },
+                );
+
+}
+
 test_opcount(0, 'barewords can be constant-folded',
              sub { no strict 'subs'; FOO . BAR },
              {
@@ -268,8 +402,8 @@ test_opcount(0, 'barewords can be constant-folded',
              });
 
 {
-    no warnings 'experimental::signatures';
-    use feature 'signatures';
+    #no warnings 'experimental::signatures';
+    #use feature 'signatures';
 
     my @a;
     test_opcount(0, 'signature default expressions get optimised',
@@ -675,3 +809,31 @@ test_opcount(0, "multiconcat: local assign",
                     concat      => 0,
                     sassign     => 1,
                 });
+
+# Without multiconcat (under use encoding) the stringify of the concats
+# is optimised away. Chained concats cannot use its OPpTARGET_MY, so
+# the sassign is kept [perl #101640]
+
+SKIP: {
+    skip "no Encode", 2 unless eval { require Encode; 1 };
+    my ($sub1, $sub2) = eval q{
+        no warnings 'deprecated';
+        use encoding 'latin1', STDIN => undef, STDOUT => undef;
+        (sub { my ($x, $a, $b, $c); $x = "$a-$b$c" },
+         sub { my ($x, $a, $b); $x = "$a$b" })
+    } or die $@;
+    test_opcount(0, '$lex = "$a-$b$c" under use encoding', $sub1,
+                {
+                    multiconcat => 0,
+                    concat      => 3,
+                    stringify   => 0,
+                    sassign     => 1,
+                });
+    test_opcount(0, '$lex = "$a$b" under use encoding', $sub2,
+                {
+                    multiconcat => 0,
+                    concat      => 1,
+                    stringify   => 0,
+                    sassign     => 0,
+                });
+}

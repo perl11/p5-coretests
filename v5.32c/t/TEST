@@ -42,17 +42,19 @@ my %abs = (
 	   '../cpan/AutoLoader' => 1,
 	   '../cpan/CPAN' => 1,
 	   '../cpan/Encode' => 1,
-	   '../cpan/ExtUtils-Constant' => 1,
+	   '../cpan/ExtUtils-Command' => 1,
+	   '../dist/ExtUtils-Constant' => 1,
 	   '../cpan/ExtUtils-Install' => 1,
-	   '../cpan/ExtUtils-MakeMaker' => 1,
+	   '../dist/ExtUtils-MakeMaker' => 1,
 	   '../cpan/ExtUtils-Manifest' => 1,
 	   '../cpan/File-Fetch' => 1,
 	   '../cpan/IPC-Cmd' => 1,
 	   '../cpan/IPC-SysV' => 1,
 	   '../cpan/Module-Load' => 1,
 	   '../cpan/Module-Load-Conditional' => 1,
-	   '../cpan/Pod-Simple' => 1,
-	   '../cpan/Test-Simple' => 1,
+	   '../cpan/Parse-CPAN-Meta' => 1,
+	   '../dist/Pod-Simple' => 1,
+	   '../dist/Test-Simple' => 1,
 	   '../cpan/podlators' => 1,
 	   '../dist/Cwd' => 1,
 	   '../dist/Devel-PPPort' => 1,
@@ -60,17 +62,18 @@ my %abs = (
 	   '../dist/Tie-File' => 1,
 	  );
 
-my %temp_no_core = (
-     '../cpan/Compress-Raw-Bzip2' => 1,
+my %temp_no_core =
+    ('../cpan/Compress-Raw-Bzip2' => 1,
      '../cpan/Compress-Raw-Zlib' => 1,
      '../cpan/Devel-PPPort' => 1,
      '../cpan/Getopt-Long' => 1,
      '../cpan/IO-Compress' => 1,
      '../cpan/MIME-Base64' => 1,
      '../cpan/parent' => 1,
-     '../cpan/Pod-Simple' => 1,
+     '../cpan/Parse-CPAN-Meta' => 1,
+     '../dist/Pod-Simple' => 1,
      '../cpan/podlators' => 1,
-     '../cpan/Test-Simple' => 1,
+     '../dist/Test-Simple' => 1,
      '../cpan/Tie-RefHash' => 1,
      '../cpan/Unicode-Collate' => 1,
      '../dist/Unicode-Normalize' => 1,
@@ -79,11 +82,11 @@ my %temp_no_core = (
 # temporary workaround Apr 2017.  These need '.' in @INC.
 # Ideally this # list will eventually be empty
 
-my %temp_needs_dot  = map { $_ => 1 } qw(
-    ../cpan/Filter-Util-Call
-    ../cpan/libnet
-    ../cpan/Test-Simple
-);
+my %temp_needs_dot  = {}; #map { $_ => 1 } qw(
+#    ../cpan/Filter-Util-Call
+#    ../cpan/libnet
+#    ../dist/Test-Simple
+#);
 
 
 # delete env vars that may influence the results
@@ -141,6 +144,7 @@ our $show_elapsed_time = $ENV{HARNESS_TIMER} || 0;
 # can't rely on require working.
 {
     my @argv = ();
+    $::debug = '';
     foreach my $idx (0..$#ARGV) {
 	push( @argv, $ARGV[$idx] ), next unless $ARGV[$idx] =~ /^-(\S+)$/;
 	$::benchmark = 1 if $1 eq 'benchmark';
@@ -150,6 +154,9 @@ our $show_elapsed_time = $ENV{HARNESS_TIMER} || 0;
 	$::with_utf8 = 1 if $1 eq 'utf8';
 	$::with_utf16 = 1 if $1 eq 'utf16';
 	$::taintwarn = 1 if $1 eq 'taintwarn';
+	if ($1 =~ /^(D\w+)$/) {
+	    $::debug = "-".$1;
+        }
 	if ($1 =~ /^deparse(,.+)?$/) {
 	    $::deparse = 1;
 	    $::deparse_opts = $1;
@@ -164,7 +171,7 @@ if (-f 'TEST' && -f 'harness' && -d '../lib') {
     @INC = '../lib';
 }
 
-die "You need to run \"make test_prep\" first to set things up.\n"
+die "You need to run \"make test-prep\" first to set things up.\n"
   unless -e 'perl' or -e 'perl.exe' or -e 'perl.pm';
 
 # check leakage for embedders
@@ -172,7 +179,22 @@ $ENV{PERL_DESTRUCT_LEVEL} = 2 unless exists $ENV{PERL_DESTRUCT_LEVEL};
 # check existence of all symbols
 $ENV{PERL_DL_NONLAZY} = 1 unless exists $ENV{PERL_DL_NONLAZY};
 
-$ENV{EMXSHELL} = 'sh';        # For OS/2
+# added with 4633a7c4bad06b471d9310620b7fe8ddd15 5.002 beta 1
+$ENV{EMXSHELL} = 'sh' if $^O eq 'os2'; # also done in Test::Harness
+
+# detect if running under one of the popular CI's
+my $is_CI;
+sub is_CI {
+    return $is_CI if defined $is_CI;
+    $is_CI = ($ENV{TRAVIS}
+              or $ENV{APPVEYOR}
+              or $ENV{CI}       # circle ci, drone (tea-ci), gitlab
+              # https://gitlab.com/help/ci/variables/README#variables
+              # TODO: Azure
+             )
+      ? 1 : 0;
+    return $is_CI;
+}
 
 if ($show_elapsed_time) { require Time::HiRes }
 my %timings = (); # testname => [@et] pairs if $show_elapsed_time.
@@ -220,6 +242,7 @@ sub _scan_test {
             $switch = '';
         }
     }
+    $switch = '-C' if $test eq 'uni/normalize.t';
 
     my $file_opts = "";
     if ($type eq 'deparse') {
@@ -252,7 +275,11 @@ sub _scan_test {
 		    $testswitch = $testswitch . ',A';
 		}
 		if ($temp_no_core{$run_dir}) {
-		    $testswitch = $testswitch . ',NC';
+                    if ($run_dir ne '../dist/Test-Simple'
+                        or $test ne 't/is_deeply_with_threads.t')
+                    {
+		        $testswitch = $testswitch . ',NC';
+                    }
 		}
 		if($temp_needs_dot{$run_dir}) {
 		    $testswitch = $testswitch . ',DOT';
@@ -263,6 +290,9 @@ sub _scan_test {
 	} else {
 	    $testswitch = '-I.. -MTestInit';  # -T will remove . from @INC
 	}
+        if ($::debug) {
+            $testswitch .= " $::debug";
+        }
     }
 
     my $utf8 = ($::with_utf8 || $::with_utf16) ? "-I$lib -Mutf8" : '';
@@ -371,6 +401,9 @@ sub _run_test {
     _before_fork($options);
 
     my $cmd = _cmd($options, $type);
+    # B-C omits most of global destruction, signatures SEGV is a TODO [cperl #134]
+    local $ENV{PERL_DESTRUCT_LEVEL} if $options->{run_dir} eq 'cpan/B-C'
+                                    or $options->{test} eq 'op/signatures.t';
 
     open(my $results, "$cmd |") or print "can't run '$cmd': $!.\n";
 
@@ -448,6 +481,7 @@ sub _tests_from_manifest {
 					      | PerlIO-via-QuotedPrint/
 					    )
 				       !x;
+		next if m{^cpan/CPAN/t/CPAN/authors};
 
 		if (!$::core || $t =~ m!^lib/[a-z]!) {
 		    if (defined $extension) {
@@ -476,7 +510,7 @@ unless (@ARGV) {
     # then comp, to validate that require works
     # then run, to validate that -M works
     # then we know we can -MTestInit for everything else, making life simpler
-    foreach my $dir (qw(base comp run cmd io re opbasic op uni mro perf)) {
+    foreach my $dir (qw(base comp run cmd opbasic op io re uni mro perf)) {
 	_find_tests($dir);
     }
     unless ($::core) {
@@ -516,37 +550,6 @@ unless (@ARGV) {
 	_find_tests('bigmem') if $ENV{PERL_TEST_MEMORY};
     }
 }
-@ARGV= do {
-    my @order= (
-	"base",
-	"comp",
-	"run",
-	"cmd",
-	"io",
-	"re",
-	"opbasic",
-	"op",
-	"uni",
-	"mro",
-	"lib",
-	"ext",
-	"dist",
-	"cpan",
-	"perf",
-	"porting",
-    );
-    my %order= map { $order[$_] => 1+$_ } 0..$#order;
-    my $idx= 0;
-    map {
-	$_->[0]
-    } sort {
-	    $a->[3] <=> $b->[3] ||
-	    $a->[1] <=> $b->[1]
-    } map {
-	my $root= /(\w+)/ ? $1 : "";
-	[ $_, $idx++, $root, $order{$root}||=0 ]
-    } @ARGV;
-};
 
 if ($::deparse) {
     _testprogs('deparse', '',   @ARGV);

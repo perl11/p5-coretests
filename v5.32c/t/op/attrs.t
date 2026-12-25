@@ -595,6 +595,12 @@ EOP
     eval 'package Gh452Sub; sub t3 :Gh452NoSuchPkg { 1 } 1';
     like($@, qr/^Invalid CODE attribute: Gh452NoSuchPkg at /,
          'unhandled attr naming no package is invalid [cperl #452]');
+
+    # the return type of a freed sub may not free its type stash [cperl #482]
+    my $refcnt = Internals::SvREFCNT(%Gh452Rt::);
+    eval 'my $s = sub :Gh452Rt { 1 }; 1' or die $@ for 1..3;
+    is(Internals::SvREFCNT(%Gh452Rt::), $refcnt,
+       'freed anon sub with a return type keeps the type refcount [cperl #482]');
 }
 
 fresh_perl_is('sub dummy {} our $dummy : Dummy', <<EOS, {},
@@ -617,5 +623,13 @@ EOS
 
 fresh_perl_is('$_ = ""; s/^/ { my $x : shared = 1; } /e;', "", {},
               "attributes in sub-parse");
+
+# [cperl #485] the run-time attributes of a sub which failed to compile
+# were processed with a NULL cv
+fresh_perl_like(<<'EOS', qr/^ok \[No such class bar/, {}, 'attributes of a sub with a compile error');
+sub Q::MODIFY_CODE_ATTRIBUTES {return}
+eval q{package Q; sub A(bar) : prototype(bad) : dummy1 {} 1};
+print "ok [$@]";
+EOS
 
 done_testing();

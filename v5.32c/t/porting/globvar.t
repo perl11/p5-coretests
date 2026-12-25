@@ -15,19 +15,46 @@ my %skip = map { ("PL_$_", 1) }
     qw(
 	  DBcv bitcount cshname force_link_funcs generation lastgotoprobe
 	  mod_latin1_uc modcount no_symref_sv uudmap
-	  watchaddr watchok warn_uninit_sv hash_chars
+	  watchaddr watchok warn_uninit_sv
      );
 
 $skip{PL_hash_rand_bits}= $skip{PL_hash_rand_bits_enabled}= 1; # we can be compiled without these, so skip testing them
 $skip{PL_warn_locale}= 1; # we can be compiled without locales, so skip testing them
+$skip{PL_memory_debug_header}= 1; # skipped in makedef
 
+my $nm = $Config{nm};
+# clang lto needs the llvm nm
+if (($Config{ccflags} =~ /-flto/ or $Config{cc} =~ /-flto/)
+    and $Config{incpth} =~ m|/clang/|)
+{
+    my ($versuffix);
+    ($versuffix) = $Config{cc} =~ /clang-((?:mp-)?(?:\d.\d|devel))/;
+    $nm = `which llvm-nm-$versuffix` if $versuffix;
+    if ($nm) {
+        chomp $nm;
+    } else {
+        $nm = `which llvm-nm`; chomp $nm;
+    }
+    $nm .= " -B" if $nm;
+}
+my @nm = split / /, $nm;
 
-my $trial = "nm globals$Config{_o} 2>&1";
+my $trial = "$nm globals$Config{_o} 2>&1";
 my $yes = `$trial`;
 
 skip_all("Could not run `$trial`") if $?;
+if ($yes =~ /plugin needed to handle lto object/) {
+  $nm = "gcc-nm";
+  @nm = split / /, $nm;
+  $trial = "$nm globals$Config{_o} 2>&1";
+  $yes = `$trial`;
+  skip_all("Could not run `$trial`") if $?;
+  if ($yes =~ /plugin needed to handle lto object/) {
+    skip_all("$trial needs plugin to handle lto object");
+  }
+}
 
-my $defined = qr/^[0-9a-fA-F]{8,16}\s+[^Uu]\s+_?/m;
+my $defined = qr/^[0-9a-fA-F-]{8,16}\s+[^Uu]\s+_?/m;
 
 skip_all("Could not spot definition of PL_Yes in output of `$trial`")
     unless $yes =~ /${defined}PL_Yes/m;
@@ -47,7 +74,7 @@ close $fh or die "Problem running makedef.pl";
 my %unexported;
 
 foreach my $file (map {$_ . $Config{_o}} qw(globals regcomp)) {
-    open $fh, '-|', 'nm', $file
+    open $fh, '-|', @nm, $file
 	or die "Can't run nm $file";
 
     while (<$fh>) {

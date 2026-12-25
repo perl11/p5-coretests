@@ -2,6 +2,21 @@
 
 # We suppose that perl _mostly_ works at this moment, so may use
 # sophisticated testing.
+#
+# Honored env variables besides the standard
+#   TEST_JOBS, HARNESS_OPTIONS, HARNESS_TIMER, TEST_VERBOSE, AUTHOR_TESTING,
+#   RELEASE_TESTING, AUTOMATED_TESTING:
+#
+#   SKIP_SLOW_TESTS, PERL_TEST_MEMORY, PERL_BENCHMARK, PERL_VALGRIND,
+#   PERL_RUN_SLOW_TESTS,
+#
+# Module specific:
+#   TEST_SKIP_VERSION_CHECK,
+#   NYTPROF_TEST, NYTPROF_TEST_ONE, NYTPROF_TEST_RUSAGE, NYTPROF_TEST_PROFPERLOPTS,
+#   NYTPROF_TEST_HTML, NYTPROF_TEST_MERGERDT, NYTPROF_TEST_NOEXTRA
+#   TEST_SIGNATURE, PERL_TEST_HARNESS_DUMP_TAP, PERL_YAML_TESTS_MODULE, TEST_IO_PIPE,
+#   PERL_TEST_Net_Ping, TEST_PING_HOST,
+#   PERL_STORABLE_SKIP_ID_TEST, PERL_STORABLE_KEEP_ID_TEST, PERL_SKIP_TTY_TEST
 
 BEGIN {
     chdir 't' if -d 't';
@@ -20,6 +35,7 @@ our $Valgrind_Log;
 
 my $Verbose = 0;
 $Verbose++ while @ARGV && $ARGV[0] eq '-v' && shift;
+unlink 'dtrace.lock' if -f 'dtrace.lock';
 
 # For valgrind summary output
 my $htoolnm;
@@ -117,7 +133,7 @@ if (@ARGV) {
     unless (@tests) {
 	my @seq = <base/*.t>;
 
-	my @next = qw(comp run cmd io re opbasic op uni mro lib porting perf);
+	my @next = qw(comp run cmd opbasic op io re uni mro lib porting perf);
 	push @next, 'japh' if $torture;
 	push @next, 'win32' if $^O eq 'MSWin32';
 	push @next, 'benchmark' if $ENV{PERL_BENCHMARK};
@@ -128,6 +144,13 @@ if (@ARGV) {
 			     map { "$_/*.t" } @next
 			    ] };
 	@tests = _extract_tests ($next);
+
+        # move dtrace.t before comp, as it causes locking with fresh_perl in run.
+        # we have all comp tests in between.
+        if ($Config{usedtrace}) {
+            push @seq, 'run/dtrace.t';
+            @tests = grep{$_ ne 'run/dtrace.t'} @tests;
+        }
 
 	# This is a bit of a game, because we only want to sort these tests in
 	# speed order. base/*.t wants to run first, and ext,lib etc last and in
@@ -180,16 +203,18 @@ if (@ARGV) {
                 my $path = $1;
 
                 $all_dirs{$path} = 1;
-                $serials{$path} = 1 if $2 =~ / \A 0 /x;
+                # Assume even 0 tests can be tested in parallel.
+                # $serials{$path} = 1 if $2 =~ / \A 0 /x;
             }
         }
 
-        # We assume that the reason a test file's name begins with a 0 is to
+        # We assumed before that the reason a test file's name begins with a 0 is to
         # order its execution among the tests in its directory.  Hence, a
         # directory containing such files should be tested in serial order.
         #
         # Add exceptions to the above rule
-        for (qw(ext/Pod-Html/t cpan/IO-Zlib/t ext/File-Find/t)) {
+        for (qw(ext/Pod-Html/t cpan/IO-Zlib/t ext/File-Find/t
+                dist/ExtUtils-MakeMaker/t)) {
             $serials{$_} = 1;
         }
 
@@ -236,39 +261,53 @@ if (@ARGV) {
 if ($^O eq 'MSWin32') {
     s,\\,/,g for @tests;
 }
+
 if (@re or @anti_re) {
     my @keepers;
     foreach my $test (@tests) {
         my $keep = 0;
         if (@re) {
             foreach my $re (@re) {
-                $keep = 1 if $test=~/$re/;
+                $keep = 1 if $test =~ /$re/;
             }
         } else {
             $keep = 1;
         }
         if (@anti_re) {
             foreach my $anti_re (@anti_re) {
-                $keep = 0 if $test=~/$anti_re/;
+                $keep = 0 if $test =~ /$anti_re/;
             }
         }
         if ($keep) {
             push @keepers, $test;
         }
     }
-    @tests= @keepers;
+    @tests = @keepers;
 }
 
 # Allow eg ./perl t/harness t/op/lc.t
 for (@tests) {
-    if (! -f $_ && !/^\.\./ && -f "../$_") {
-        $_ = "../$_";
-        s{^\.\./t/}{};
+    if (! -f $_) {
+        if (!/^\.\./ && -f "../$_") {
+            $_ = "../$_";
+            s{^\.\./t/}{};
+        }
+        # and ./perl t/harness base
+        elsif (-d $_) {
+            my @new = <$_/*.t>;
+            $_ = shift @new; # replace the dir
+            push @tests, @new;
+        }
+        # and even ./perl t/harness ext/Config/t
+        elsif (-d "../$_") {
+            my @new = <../$_/*.t>;
+            $_ = shift @new; # replace it
+            push @tests, @new;
+        }
     }
 }
 
 my %options;
-
 my $type = 'perl';
 
 # Load TAP::Parser now as otherwise it could be required in the short time span

@@ -22,9 +22,11 @@ $| = 1;
 
 BEGIN {
     chdir 't' if -d 't';
-    @INC = ('../lib');
+    unshift @INC, ('../lib');
     require Config; import Config;
     require './test.pl';
+    skip_all("timing test under -fsanitize=address")
+        if $Config::Config{ccflags} =~ /-fsanitize=address/;
 }
 
 plan tests => 1;

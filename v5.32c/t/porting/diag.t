@@ -1,9 +1,11 @@
 #!/usr/bin/perl
 
 BEGIN {
-  @INC = '..' if -f '../TestInit.pm';
+  if (-f '../TestInit.pm') {
+    chdir '..';
+  }
+  unshift @INC, ('lib', '.');
 }
-use TestInit qw(T); # T is chdir to the top level
 
 use warnings;
 use strict;
@@ -40,6 +42,7 @@ foreach (@{(setup_embed())[0]}) {
   push @functions, 'S_' . $_->[2] if $_->[0] =~ /S/;
 };
 push @functions, 'Perl_mess';
+push @functions, 'S_croak_caller';
 
 my $regcomp_fail_re = '\b(?:(?:Simple_)?v)?FAIL[2-4]?(?:utf8f)?\b';
 my $regcomp_re =
@@ -74,7 +77,7 @@ open my $diagfh, "<", $pod
 
 my $category_re = qr/ [a-z0-9_:]+?/;    # Note: requires an initial space
 my $severity_re = qr/ . (?: \| . )* /x; # A severity is a single char, but can
-                                        # be of the form 'S|P|W'
+                                        # be of the form 'S|P|W|C'
 my @same_descr;
 my $depth = 0;
 while (<$diagfh>) {
@@ -200,7 +203,7 @@ my %specialformats = (IVdf => 'd',
 		      PNf  => 's');
 my $format_modifiers = qr/ [#0\ +-]*              # optional flags
 			  (?: [1-9][0-9]* | \* )? # optional field width
-			  (?: \. \d* )?           # optional precision
+                          (?: \. (?: \*|\d* ) )?  # optional precision or width
 			  (?: h|l )?              # optional length modifier
 			/x;
 
@@ -351,6 +354,10 @@ sub check_file {
     else {
       next;
     }
+    if ($name =~ /No autovivification of hash slice/ &&
+        $routine eq 'Perl_vwarn') {
+      $category = 'syntax'; # defined in previous line
+    }
 
     # Try to guess what the severity should be.  In the case of
     # Perl_ck_warner and other _ck_ functions, we can tell whether it is
@@ -361,6 +368,8 @@ sub check_file {
                  :  $routine =~ /warn.*_d\z/   ? '[DS]'
                  :  $routine =~ /ck_warn/      ?  'W'
                  :  $routine =~ /warner/       ? '[WDS]'
+                 :  $routine =~ /warn_security/?  'S'
+                 :  $routine =~ /Perl_vwarn/   ?  '[WDS]'
                  :  $routine =~ /warn/         ?  'S'
                  :  $routine =~ /ckWARN.*dep/  ?  'D'
                  :  $routine =~ /ckWARN\d*reg_d/? 'S'
@@ -373,6 +382,8 @@ sub check_file {
       $categories =
         join ", ",
               sort map {s/^WARN_//; lc $_} split /\s*[|,]\s*/, $category;
+    } elsif ($routine && $routine =~ /warn_security/) {
+      $categories = 'security';
     }
     if ($listed_as and $listed_as_line == $. - $multiline) {
       $name = $listed_as;
@@ -518,6 +529,8 @@ Malformed UTF-8 character (unexpected non-continuation byte 0x%x, immediately af
 
 Cannot apply "%s" in non-PerlIO perl
 Cannot set timer
+Cannot yet set array fields
+Cannot yet set array length
 Can't find DLL name for the module `%s' by the handle %d, rc=%u=%x
 Can't find string terminator %c%s%c anywhere before EOF
 Can't fix broken locale name "%s"
@@ -541,6 +554,7 @@ Could not find version 1.1 of winsock dll
 Could not find version 2.0 of winsock dll
 '%c' outside of string in pack
 Debug leaking scalars child failed%s with errno %d: %s
+delete
 detach of a thread which could not start
 detach on an already detached thread
 detach on a thread with a waiter
@@ -559,10 +573,11 @@ Filehandle opened only for %sput
 Filehandle %s opened only for %sput
 Filehandle STD%s reopened as %s only for input
 file_type not implemented on DOS
+fill
 filter_del can only delete in reverse order (currently)
 fork() not available
 fork() not implemented!
-YOU HAVEN'T DISABLED SET-ID SCRIPTS IN THE KERNEL YET! FIX YOUR KERNEL, PUT A C WRAPPER AROUND THIS SCRIPT, OR USE -u AND UNDUMP!
+YOU HAVEN'T DISABLED SET-ID SCRIPTS IN THE KERNEL YET! FIX YOUR KERNEL, PUT A C WRAPPER AROUND THIS SCRIPT, OR COMPILE IT VIA perlcc OR USE -u AND UNDUMP!
 free %s
 Free to wrong pool %p not %p
 Function "endnetent" not implemented in this version of perl.
@@ -609,6 +624,7 @@ Illegal hexadecimal digit '%c' ignored
 Illegal octal digit '%c' ignored
 INSTALL_PREFIX too long: `%s'
 Invalid argument to sv_cat_decode
+Invalid object field type %x
 Invalid range "%c-%c" in transliteration operator
 Invalid separator character %c%c%c in PerlIO layer specification %s
 Invalid TOKEN object ignored
@@ -631,20 +647,27 @@ More than one argument to open(,':%s')
 No message queue
 No %s allowed while running setgid
 No %s allowed with (suid) fdscript
+Not an extern subroutine
 Not an XSUB reference
 Not a reference given to mod2fname
 Not array reference given to mod2fname
+Null extern sub FFILIB
+NYI
 Operator or semicolon missing before %c%s
 Out of memory during list extend
+panic: cannot yet adjust field indices when composing role %s::%s into %s %s [cperl #311]
 panic queryaddr
 Parse error
 PerlApp::TextQuery: no arguments, please
+pop
 POSIX syntax [%c %c] is reserved for future extensions in regex; marked by <-- HERE in m/%s/
 ptr wrong %p != %p fl=%x nl=%p e=%p for %d
+push
 QUITing...
 Recompile perl with -DDEBUGGING to use -D switch (did you mean -d ?)
 recursion detected in %s
 Regexp *+ operand could be empty in regex; marked by <-- HERE in m/%s/
+reverse
 Reversed %c= operator
 %s: Can't parse EXE/DLL name: '%s'
 %s(%f) failed
@@ -657,12 +680,14 @@ set %s %p %p %p
 setservent not implemented!
 %s free() ignored (RMAGIC, PERL_CORE)
 %s has too many errors.
+shift
 SIG%s handler "%s" not defined.
 %s in %s
 Size magic not implemented
 %s: name `%s' too long
 %s not implemented!
 %s number > %s non-portable
+splice
 %srealloc() %signored
 %s in regex m/%s/
 %s on %s %s
@@ -679,6 +704,7 @@ The crypt() function is not implemented on NetWare
 The flock() function is not implemented on NetWare
 The rewinddir() function is not implemented on NetWare
 The seekdir() function is not implemented on NetWare
+The shaped_arrays feature is experimental
 The telldir() function is not implemented on NetWare
 This perl was compiled without taint support. Cowardly refusing to run with -t or -T flags
 This version of OS/2 does not support %s.%s
@@ -689,6 +715,7 @@ unable to find VMSPIPE.COM for i/o piping
 Unable to locate winsock library!
 Unexpected program mode %d when morphing back from PM
 Unrecognized character %s; marked by <-- HERE after %s<-- HERE near column %d
+unshift
 Unstable directory path, current directory changed unexpectedly
 Unterminated compressed integer in unpack
 Usage: %s(%s)

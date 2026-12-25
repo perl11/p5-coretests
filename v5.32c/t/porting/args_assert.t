@@ -3,7 +3,9 @@
 use strict;
 use warnings;
 use Config;
-
+BEGIN {
+  chdir 't' if -d 't' && -f 'MANIFEST';
+}
 require './test.pl';
 
 if ( $Config{usecrosscompile} ) {
@@ -27,9 +29,7 @@ unless (-d 't' && -f 'MANIFEST') {
 
 {
     my $proto = $prefix . 'proto.h';
-
     open my $fh, '<', $proto or die "Can't open $proto: $!";
-
     while (<$fh>) {
         # The trailing '.' distinguishes real from dummy macros that have no
         # real asserts

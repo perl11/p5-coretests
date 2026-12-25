@@ -78,20 +78,38 @@ is( $r, "(\066)[\066]", '$/ set at compile-time' );
 # Tests for -c
 
 my $filename = tempfile();
-SKIP: {
-    local $TODO = '';   # this one works on VMS
 
-    open my $f, ">$filename" or skip( "Can't write temp file $filename: $!" );
-    print $f <<'SWTEST';
+open my $f, ">", $filename or skip( "Can't write temp file $filename: $!" );
+print $f <<'SWTEST';
 BEGIN { print "block 1\n"; }
 CHECK { print "block 2\n"; }
 INIT  { print "block 3\n"; }
 	print "block 4\n";
 END   { print "block 5\n"; }
 SWTEST
-    close $f or die "Could not close: $!";
-    $r = runperl(
+close $f or die "Could not close: $!";
+$r = runperl(
 	switches	=> [ '-c' ],
+	progfile	=> $filename,
+	stderr		=> 1,
+  );
+# Because of the stderr redirection, we can't tell reliably the order
+# in which the output is given
+ok(
+	$r =~ /$filename syntax OK/
+	&& $r =~ /\bblock 1\b/
+	&& $r =~ /\bblock 2\b/
+	&& $r !~ /\bblock 3\b/
+	&& $r !~ /\bblock 4\b/
+	&& $r !~ /\bblock 5\b/,
+	'-c'
+  );
+
+SKIP: {
+    skip '-c:s on miniperl', 2 if is_miniperl();
+
+    $r = runperl(
+	switches	=> [ '-c:s' ],
 	progfile	=> $filename,
 	stderr		=> 1,
     );
@@ -104,8 +122,19 @@ SWTEST
 	&& $r !~ /\bblock 3\b/
 	&& $r !~ /\bblock 4\b/
 	&& $r !~ /\bblock 5\b/,
-	'-c'
+	"-c:s"
     );
+    open $f, ">", $filename or skip( "Can't write temp file $filename: $!" );
+    print $f <<'SWTEST';
+BEGIN { chdir ".."; }
+SWTEST
+    close $f or die "Could not close: $!";
+    $r = runperl(
+	switches	=> [ '-c:s' ],
+	progfile	=> $filename,
+	stderr		=> 1,
+    );
+    ok($r =~ /'chdir' trapped by operation mask at/, 'trapped chdir');
 }
 
 SKIP: {
@@ -152,7 +181,7 @@ is( $r, '21-', '-s switch parsing' );
 
 $filename = tempfile();
 SKIP: {
-    open my $f, ">$filename" or skip( "Can't write temp file $filename: $!" );
+    open my $f, ">", $filename or skip( "Can't write temp file $filename: $!" );
     print $f <<'SWTEST';
 #!perl -s
 BEGIN { print $x,$y; exit }
@@ -168,7 +197,7 @@ SWTEST
 # Bug ID 20011106.084 (#7876)
 $filename = tempfile();
 SKIP: {
-    open my $f, ">$filename" or skip( "Can't write temp file $filename: $!" );
+    open my $f, ">", $filename or skip( "Can't write temp file $filename: $!" );
     print $f <<'SWTEST';
 #!perl -sn
 BEGIN { print $x; exit }
@@ -186,7 +215,7 @@ SWTEST
 my $package = tempfile();
 $filename = "$package.pm";
 SKIP: {
-    open my $f, ">$filename" or skip( "Can't write temp file $filename: $!",4 );
+    open my $f, ">", $filename or skip( "Can't write temp file $filename: $!",4 );
     print $f <<"SWTESTPM";
 package $package;
 sub import { print map "<\$_>", \@_ }
@@ -203,11 +232,11 @@ SWTESTPM
 	prog	    => '1',
     );
     is( $r, "<$package><foo>", '-M with import parameter' );
+
     $r = runperl(
-	switches    => [ "-m$package" ],
+	switches    => [ "-I.", "-m$package" ],
 	prog	    => '1',
     );
-
     {
         local $TODO = '';  # this one works on VMS
         is( $r, '', '-m' );
@@ -267,7 +296,7 @@ is runperl(stderr => 1, prog => '#!perl -M'),
           '-V generates 20+ lines' );
 
     like( runperl( switches => ['-V'] ),
-	  qr/\ASummary of my perl5 .*configuration:/,
+	  qr/\ASummary of my $Config{package} .*configuration:/,
           '-V looks okay' );
 
     # lookup a known config var
@@ -300,11 +329,11 @@ is runperl(stderr => 1, prog => '#!perl -M'),
     {
         skip "Win32 miniperl produces a default archname in -v", 1
 	  if $^O eq 'MSWin32' && is_miniperl;
-        my $v = sprintf "%vd", $^V;
+        my $v = $^V;
         my $ver = $Config{PERL_VERSION};
         my $rel = $Config{PERL_SUBVERSION};
         like( runperl( switches => ['-v'] ),
-	      qr/This is perl 5, version \Q$ver\E, subversion \Q$rel\E \(v\Q$v\E(?:[-*\w]+| \([^)]+\))?\) built for \Q$Config{archname}\E.+Copyright.+Larry Wall.+Artistic License.+GNU General Public License/s,
+	      qr/This is c?perl 5, version \Q$ver\E, subversion \Q$rel\E \(\Q$v\E(?:[-*\w]+| \([^)]+\))?\) built for \Q$Config{archname}\E.+Copyright.+Larry Wall.+Artistic License.+GNU General Public License/s,
               '-v looks okay' );
     }
 }
@@ -322,7 +351,7 @@ is runperl(stderr => 1, prog => '#!perl -M'),
 
 # Tests for switches which do not exist
 
-foreach my $switch (split //, "ABbGgHJjKkLNOoPQqRrYyZz123456789_")
+foreach my $switch (split //, "ABbGgHJKkLNOoPQqRrYyZz123456789_")
 {
     local $TODO = '';   # these ones should work on VMS
 
@@ -393,7 +422,9 @@ __EOF__
         $out1,
         "-i used with no filenames on the command line, reading from STDIN.\n",
         "warning when no files given"
-    );
+      );
+    # XXX cperl: left tmpfile. $ cperl -i.bak -p -e'exit' file
+    # because PL_sv_objcount was zero, sv_clean_objs() never called.
     my $out2 = runperl(
         switches => ['-i.bak -p'],
         prog     => 'exit',
@@ -713,7 +744,7 @@ is( $r, "Hello, world!\n", "-E does not enable strictures" );
 
 $filename = tempfile();
 SKIP: {
-    open my $f, ">$filename" or skip( "Can't write temp file $filename: $!" );
+    open my $f, ">", $filename or skip( "Can't write temp file $filename: $!" );
     print $f <<'SWTEST';
 #!perl -w    -iok
 print "$^I\n";
