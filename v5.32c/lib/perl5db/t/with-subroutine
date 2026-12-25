@@ -1,0 +1,14 @@
+#!/usr/bin/perl
+
+my $x = 'hello world';
+
+print "$x\n";
+
+back();
+
+exit;
+
+sub back {
+    print "hello back\n";
+}
+
