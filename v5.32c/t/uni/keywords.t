@@ -31,7 +31,8 @@ ok $a[0] == 1, 'unicode <=> NCMP';
 {
   no utf8;
   eval '2⁴';
-  is($@, 'Unrecognized character \xE2; marked by <-- HERE after 2<-- HERE near column 2 at (eval 12) line 1.'."\n", 'throws error without utf8');
+  # not (eval 12): compiled the evals of BEGIN are not counted
+  like($@, qr/^Unrecognized character \\xE2; marked by <-- HERE after 2<-- HERE near column 2 at \(eval \d+\) line 1\.\n\z/, 'throws error without utf8');
 }
 
 $a = eval '1≠2';

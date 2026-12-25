@@ -11,7 +11,8 @@ use strict;
 plan 34;
 
 my $err;
-my $err1 = "Unimplemented at $0 line ";
+# not $0: compiled it is the name of the binary
+my $err1 = "Unimplemented at " . __FILE__ . " line ";
 my $err2 = ".\n";
 
 $err = $err1 . ( __LINE__ + 1 ) . $err2;
