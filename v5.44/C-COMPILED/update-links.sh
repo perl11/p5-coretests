@@ -62,4 +62,13 @@ for d in lib; do
 done
 popd 2>/dev/null
 
+
+# CC-COMPILED: the same tests with B::CC -O2, the links go to the template
+# of C-COMPILED. It has its own known_errors files.
+mkdir -p CC-COMPILED
+( cd C-COMPILED && find . -type l -name '*.t' ) | sed 's|^\./||' | while read l; do
+    mkdir -p CC-COMPILED/`dirname $l`
+    ln -sfn ../../C-COMPILED/template.pl CC-COMPILED/$l
+done
+
 popd

@@ -24,7 +24,10 @@ if ( $0 =~ m{/template\.pl$} ) {
   exit;
 }
 
-my @optimizations = $ENV{'BC_TEST_OPTIMIZATIONS'} || '-O3,-fno-fold';
+# The links in CC-COMPILED test B::CC -O2 with this template, with the
+# known errors of that directory.
+my $backend = $0 =~ m{/CC-COMPILED/} ? 'CC' : 'C';
+my @optimizations = $ENV{'BC_TEST_OPTIMIZATIONS'} || ( $backend eq 'CC' ? '-O2' : '-O3,-fno-fold' );
 $optimizations[0] .= ',-v'        if $ENV{VERBOSE};
 $optimizations[0] .= ',-fwalkall' if $ENV{BC_WALK};
 
@@ -81,8 +84,10 @@ close $fh;
 $taint = ( ( $taint =~ m/\s\-w?T/ ) ? '-T' : '' );
 pass( $taint ? "Taint mode!" : "Not in taint mode" );
 
-( my $c_file   = $file_to_test ) =~ s/\.t$/.c/;
-( my $bin_file = $file_to_test ) =~ s/\.t$/.bin/;
+# other names with CC: both backends may test the same file in parallel
+my $suffix = $backend eq 'CC' ? '_cc' : '';
+( my $c_file   = $file_to_test ) =~ s/\.t$/$suffix.c/;
+( my $bin_file = $file_to_test ) =~ s/\.t$/$suffix.bin/;
 unlink $bin_file, $c_file;
 
 my $PERL = $^X =~ m/\s/ ? qq{"$^X"} : $^X;
@@ -114,7 +119,7 @@ foreach my $optimization (@optimizations) {
     # What the test prints in BEGIN it prints when it is compiled, e.g.
     # its plan. This is the first part of its output. Without -q, which
     # keeps the output of BEGIN in $O::BEGIN_output.
-    my $cmd = "$PERL $blib $taint -MO=C,$optimization,-o$c_file $file_to_test 2>$c_file.err";
+    my $cmd = "$PERL $blib $taint -MO=$backend,$optimization,-o$c_file $file_to_test 2>$c_file.err";
 
     diag '$ '.getcwd() if $ENV{VERBOSE};
     diag $cmd if $ENV{VERBOSE};
@@ -145,6 +150,8 @@ foreach my $optimization (@optimizations) {
     my $harness_opts = '';
     $harness_opts = '-Wall' if $ENV{VERBOSE} && $ENV{WARNINGS};
     $harness_opts .= $ENV{VERBOSE} ? '' : ' -q';
+    # cc_runtime.h of an uninstalled B::CC
+    $harness_opts .= " -I$FindBin::Bin/../../../../.." if $backend eq 'CC';
     $cmd = "$PERL $FindBin::Bin/../../../../../script/cc_harness $harness_opts $c_file -o $bin_file 2>&1";
     diag $cmd if $ENV{VERBOSE};
     my $compile_output = `$cmd`;

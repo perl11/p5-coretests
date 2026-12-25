@@ -7,7 +7,9 @@ See https://github.com/rurban/perl-compiler/issues/332 for the specs
 and https://github.com/rakudo-p5/roast5 for a different perl6-style testsuite.
 
 Here we just copy over the full p5p core tests per major important version
-and add a directory to drive the tests. C-COMPILED is for the B::C/perlcc tests.
+and add a directory to drive the tests. C-COMPILED is for the B::C/perlcc tests
+with -O3, CC-COMPILED (v5.32c, v5.44) for the same tests with B::CC -O2. Its
+links go to C-COMPILED/template.pl, with their own known_errors files.
 The idea to add this as git submodule to your testsuite, similar to the perl6
 spectests.
 
