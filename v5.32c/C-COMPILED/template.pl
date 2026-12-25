@@ -79,6 +79,13 @@ my $PERL = $^X =~ m/\s/ ? qq{"$^X"} : $^X;
 my $blib = ( grep { m{blib/} } @INC ) ? '-I../../../../blib/arch -I../../../../blib/lib' : '';
 
 my $check = `$PERL -c $taint -I. '$file_to_test' 2>&1`;
+# A test which skips itself in BEGIN does this when it is compiled, its
+# binary prints nothing: no threads, no XS::APItest, miniperl only, ...
+if ( $check =~ /^1\.\.0\s*#\s*skip\b(.*)$/mi ) {
+  ( my $why = $1 ) =~ s/^\s+//;
+  SKIP: { skip( "the test skips itself: $why", 1 + 9 * scalar @optimizations ); }
+  exit;
+}
 like( $check, qr/syntax OK/, "$PERL -c $taint -I. $file_to_test" );
 
 $ENV{HARNESS_NOTTY} = 1;
@@ -93,16 +100,33 @@ foreach my $optimization (@optimizations) {
     $errors->{to_skip} = 9;
 
     # Generate the C code at $optimization level
-    my $cmd = "$PERL $blib $taint -MO=-qq,C,$optimization,-o$c_file $file_to_test 2>&1";
+    # What the test prints in BEGIN it prints when it is compiled, e.g.
+    # its plan. This is the first part of its output. Without -q, which
+    # keeps the output of BEGIN in $O::BEGIN_output.
+    my $cmd = "$PERL $blib $taint -MO=C,$optimization,-o$c_file $file_to_test 2>$c_file.err";
 
     diag '$ '.getcwd() if $ENV{VERBOSE};
     diag $cmd if $ENV{VERBOSE};
-    my $BC_output = `$cmd`;
+    my $begin_output = `$cmd`;
+    my $BC_output = '';
+    if ( open my $efh, '<', "$c_file.err" ) {
+      local $/;
+      $BC_output = <$efh>;
+      close $efh;
+    }
+    unlink "$c_file.err";
     note $BC_output if $BC_output;
+    unlink "$bin_file.begin";
+    if ( length $begin_output ) {
+      open my $bfh, '>', "$bin_file.begin" or die "$bin_file.begin: $!";
+      print $bfh $begin_output;
+      close $bfh;
+    }
 
     unless ( $errors->check_todo( -e $c_file && !-z _, 
                                   "$c_file is generated ($optimization)", 'BC' ) ) {
       unlink $c_file unless $ENV{BC_DEVEL};
+      unlink "$bin_file.begin";
       skip( "Can't test further due to failure to create a c file.", $errors->{to_skip} );
     }
 
@@ -119,6 +143,7 @@ foreach my $optimization (@optimizations) {
     unless ( $errors->check_todo( -x $bin_file, 
                                   "$bin_file is compiled and ready to run.", 'GCC' ) ) {
       unlink $c_file, $bin_file unless $ENV{BC_DEVEL};
+      unlink "$bin_file.begin";
       skip( "Can't test further due to failure to create a binary file.", $errors->{to_skip} );
     }
 
@@ -131,6 +156,8 @@ foreach my $optimization (@optimizations) {
       lib       => [],
       merge     => 1,
       stdout    => $out_fh,
+      # the output of BEGIN from the compilation first, then the binary
+      exec      => [ 'sh', '-c', 'cat "$1.begin" 2>/dev/null; exec "./$1"', 'sh' ],
       );
     my $harness = TAP::Harness->new( \%args );
     my $res     = $harness->runtests($bin_file);
@@ -178,5 +205,6 @@ foreach my $optimization (@optimizations) {
   }
 }
 unlink $bin_file, $c_file unless $ENV{BC_DEVEL};
+unlink "$bin_file.begin";
 
 exit;
