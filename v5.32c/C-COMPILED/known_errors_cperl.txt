@@ -24,67 +24,57 @@
 #
 #comp/parser.t                COMPAT    We're not going to support ' as a package separator until we need to: https://github.com/rurban/perl-compiler/issues/217
 comp/final_line_num.t        COMPAT    test source is a deliberate syntax error
-../lib/Config.t              PLAN      Plan was valid
-../lib/Thread.t              PLAN      Plan was valid
 ../lib/diagnostics.t         COMPAT    BEGIN failed--compilation aborted
-../lib/locale_threads.t      PLAN      Plan was valid
+op/goto_xs.t                 COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
+../lib/Config.t              TESTS     Some tests are failing
+../lib/DB.t                  PLAN      Plan was valid
+../lib/English.t             TESTS     Some tests are failing
+../lib/blib.t                TESTS     Some tests are failing
+../lib/charnames.t           TESTS     Some tests are failing
+../lib/less.t                PLAN      Plan was valid
+../lib/overloading.t         PLAN      Plan was valid
+../lib/perl5db.t             TESTS     Some tests are failing
 ../lib/vars_carp.t           TESTS     Test results:
+base/lex.t                   TESTS     Some tests are failing
 comp/form_scope.t            PLAN      Plan was valid
-comp/hints.t                 PLAN      Plan was valid
 comp/macro.t                 SIG       Compiled binary exits with signal
-comp/require.t               PLAN      Undefined subroutine &warnings::register_categories called
+comp/require.t               PLAN      Undefined subroutine &warnings::register_categories called at /usr/local/lib/cperl/5.32.0/warnings/r
 mro/isarev.t                 TESTS     Test results:
 mro/isarev_utf8.t            TESTS     Some tests are failing
 op/aelem_u.t                 PLAN      Can't locate XS/APItest.pm in @INC (you may need to install the XS::APItest module) (@INC contains: 
-op/attrhand.t                PLAN      Plan was valid
-op/attrproto.t               PLAN      Plan was valid
-op/caller.t                  PLAN      Plan was valid
 op/classnative.t             SIG       Usage: ffi::sizeof(native class)
 op/closure.t                 TESTS     Test results:
 op/const-optree.t            TESTS     Test results:
 op/coresubs.t                PLAN      Can't locate object method "pushname" via package "B::UNOP"
-op/current_sub.t             PLAN      Plan was valid
 op/extern.t                  SIG       Compiled binary exits with signal
 op/externmini.t              SIG       Compiled binary exits with signal
-op/goto_xs.t                 COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
-op/hash-swiss.t              PLAN      Plan was valid
+op/gv.t                      TESTS     Some tests are failing
+op/hashwarn.t                TESTS     Some tests are failing
 op/leaky-magic.t             TESTS     Test results:
-op/magic.t                   PLAN      Plan was valid
+op/magic.t                   TESTS     Some tests are failing
 op/method-combinations.t     BC        Attempt to access disallowed key 'overlay' in the restricted hash '%B::'
 op/method.t                  PLAN      Can't locate object method "getline" via package "The::Count::DATA" (perhaps you forgot to load "The
 op/native-array.t            PLAN      Can't locate object method "FLAGS" via package "B::AV"
 op/native-str.t              PLAN      Can't locate object method "name" via package "B::UNOP"
 op/native.t                  PLAN      Can't locate object method "name" via package "B::UNOP"
-op/protowarn.t               PLAN      Plan was valid
+op/read.t                    PLAN      Plan was valid
 op/stash.t                   TESTS     Test results:
 op/sub.t                     TESTS     Test results:
 op/sub_lval.t                TESTS     Test results:
-op/svleak.t                  PLAN      Plan was valid
 op/symbolcache.t             TESTS     Test results:
-op/symtab-flat.t             PLAN      Plan was valid
-op/threads-dirh.t            PLAN      Plan was valid
-op/threads.t                 PLAN      Plan was valid
-op/tr_ebcdic.t               PLAN      Plan was valid
+op/tr.t                      PLAN      Use of code point 0x88003C202064623F is not allowed; the permissible max is 0x7FFFFFFFFFFFFFFF at op
 op/type-origin.t             PLAN      Can't locate object method "flags" via package "B::UNOP"
+op/universal.t               TESTS     Some tests are failing
+op/write.t                   TESTS     Some tests are failing
 op/yadayada.t                TESTS     Test results:
-opbasic/magic_phase.t        PLAN      Plan was valid
-re/overload.t                PLAN      Eval-group not allowed at runtime, use re 'eval' in regex m/^(??{ $y_var })$/.
+re/overload.t                TESTS     Some tests are failing
 re/pat_advanced.t            PLAN      SECURITY: Invalid \0 character in string for SYMBOL: "_charnames\0A::" from rurban (1000) in /usr/lo
-re/pat_re_eval.t             PLAN      Use of uninitialized value
-re/pat_rt_report.t           SIG       Compiled binary exits with signal
-re/uniprops01.t              PLAN      Could not run lib/unicore/TestProp.pl: No such file or directory
-re/uniprops02.t              PLAN      Could not run lib/unicore/TestProp.pl: No such file or directory
-re/uniprops03.t              PLAN      Could not run lib/unicore/TestProp.pl: No such file or directory
-re/uniprops04.t              PLAN      Could not run lib/unicore/TestProp.pl: No such file or directory
-re/uniprops05.t              PLAN      Could not run lib/unicore/TestProp.pl: No such file or directory
-re/uniprops06.t              PLAN      Could not run lib/unicore/TestProp.pl: No such file or directory
-re/uniprops07.t              PLAN      Could not run lib/unicore/TestProp.pl: No such file or directory
-re/uniprops08.t              PLAN      Could not run lib/unicore/TestProp.pl: No such file or directory
-re/uniprops09.t              PLAN      Could not run lib/unicore/TestProp.pl: No such file or directory
-re/uniprops10.t              PLAN      Could not run lib/unicore/TestProp.pl: No such file or directory
 uni/caller.t                 TESTS     Test results:
 uni/class.t                  PLAN      Unknown user-defined property name \p{main::IsProperty}
+uni/fold.t                   TESTS     Some tests are failing
+uni/greek.t                  TESTS     Some tests are failing
 uni/keywords.t               TESTS     Some tests are failing
+uni/latin2.t                 TESTS     Some tests are failing
 uni/method.t                 PLAN      Unrecognized character \xCA; marked by <-- HERE after open(<-- HERE near column 6 at (eval 1) line 1
 uni/package.t                TESTS     Some tests are failing
 uni/parser.t                 TESTS     Some tests are failing
@@ -92,3 +82,5 @@ uni/stash.t                  TESTS     Some tests are failing
 uni/tr_7jis.t                PLAN      Malformed UTF-8 character: \x80 (unexpected continuation byte 0x80, with no preceding start byte) in
 uni/tr_eucjp.t               PLAN      Malformed UTF-8 character: \x80 (unexpected continuation byte 0x80, with no preceding start byte) in
 uni/tr_sjis.t                PLAN      Malformed UTF-8 character: \x80 (unexpected continuation byte 0x80, with no preceding start byte) in
+uni/tr_utf8.t                PLAN      Malformed UTF-8 character: \x80 (unexpected continuation byte 0x80, with no preceding start byte) in
+uni/universal.t              TESTS     Some tests are failing
