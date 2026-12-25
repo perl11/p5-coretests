@@ -67,7 +67,6 @@ mro/overload_c3.t            TESTS     Test results:
 mro/overload_c3_utf8.t       TESTS     Test results:
 mro/overload_dfs.t           TESTS     Test results:
 op/attrhand.t                PLAN      Plan was valid
-op/attrs.t                   TESTS     Test results:
 op/caller.t                  PLAN      Plan was valid
 op/closure.t                 TESTS     Test results:
 op/const-optree.t            TESTS     Test results:
@@ -94,7 +93,6 @@ op/mkdir.t                   PLAN      Plan was valid
 op/pos.t                     PLAN      Plan was valid
 op/postfixderef.t            TESTS     Test results:
 op/protowarn.t               PLAN      Plan was valid
-op/read.t                    PLAN      Plan was valid
 op/refstack.t                PLAN      Plan was valid
 op/reverse.t                 PLAN      Plan was valid
 op/signatures.t              PLAN      Plan was valid
@@ -111,7 +109,6 @@ op/switch.t                  PLAN      Plan was valid
 op/symbolcache.t             PLAN      Plan was valid
 op/threads-dirh.t            PLAN      Plan was valid
 op/threads.t                 PLAN      Plan was valid
-op/tr.t                      PLAN      Plan was valid
 op/try.t                     TESTS     Test results:
 op/utfhash.t                 PLAN      Plan was valid
 op/warn.t                    PLAN      Plan was valid
@@ -158,5 +155,4 @@ uni/method.t                 PLAN      Plan was valid
 uni/package.t                PLAN      Plan was valid
 uni/parser.t                 TESTS     Test results:
 uni/stash.t                  TESTS     Test results:
-uni/tr_utf8.t                PLAN      Plan was valid
 uni/variables.t              PLAN      Plan was valid
