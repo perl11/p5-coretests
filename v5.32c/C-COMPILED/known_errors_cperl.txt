@@ -39,6 +39,6 @@ op/magic.t                TESTS     Test results:
 op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
 op/write.t                TESTS     Test results:
 re/overload.t             TESTS     Test results:
-re/pat_advanced.t         PLAN      Plan was valid
+re/pat_advanced.t         TESTS      800, 801: a charnames handler with a state is called again at init for m'\N{EVIL}'
 uni/greek.t               TESTS     Test results:
 uni/latin2.t              TESTS     Test results:
