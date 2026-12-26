@@ -23,6 +23,166 @@
 # - Fields are white space delimited. It's assumed $test and $type will have no spaces in them.
 #
 
-comp/final_line_num.t        COMPAT    test source is a deliberate syntax error
-../lib/diagnostics.t         COMPAT    BEGIN failed--compilation aborted
-op/goto_xs.t                 COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
+../lib/Config.t           COMPAT    test 3 fails with the installed cperl too
+../lib/DB.t                  PLAN      Plan was valid
+../lib/Internals.t           EXIT      Exit code is 3
+../lib/Symbol.t              EXIT      Exit code is 1
+../lib/blib.t             COMPAT    tests 1, 4, 5 fail with the installed cperl too
+../lib/charnames.t        COMPAT    needs lib/unicore/UnicodeData.txt of a build tree, fails with the installed cperl too
+../lib/diagnostics.t      COMPAT    BEGIN failed--compilation aborted
+../lib/dumpvar.t             PLAN      Plan was valid
+../lib/fields.t              PLAN      Plan was valid
+../lib/inline.t              SIG       Exit signal is 139
+../lib/integer.t             EXIT      Exit code is 3
+../lib/locale.t              SIG       Exit signal is 139
+../lib/overload.t            BC        ../lib/overload_cc.c is generated (-O2)
+../lib/overload64.t          PLAN      Plan was valid
+../lib/overloading.t         EXIT      Exit code is 5
+../lib/perl5db.t          COMPAT    needs XS::APItest, tests 9, 10, 136 fail with the installed cperl too
+../lib/unroll.t              TESTS     Test results:
+../lib/utf8.t                GCC       ../lib/utf8_cc.bin is compiled and ready to run.
+../lib/vars_carp.t        COMPAT    tests that use vars does not load Carp, the compiler loads it
+../lib/warnings.t            PLAN      Plan was valid
+comp/decl.t                  PLAN      Plan was valid
+comp/final_line_num.t     COMPAT    test source is a deliberate syntax error
+comp/fold.t                  TESTS     Test results:
+comp/package.t               TESTS     Test results:
+comp/parser.t                BC        comp/parser_cc.c is generated (-O2)
+comp/require.t            COMPAT    saves %INC in BEGIN and restores it, with the modules of the compiler
+io/crlf.t                    PLAN      Plan was valid
+io/fflush.t                  PLAN      Plan was valid
+io/fs.t                      PLAN      Plan was valid
+io/getcwd.t                  PLAN      Plan was valid
+io/nargv.t                   PLAN      Plan was valid
+io/open.t                    PLAN      Plan was valid
+io/paragraph_mode.t          PLAN      Plan was valid
+io/pipe.t                    SEQ       Tests are in sequence
+io/through.t                 PLAN      Plan was valid
+io/utf8.t                    TESTS     Test results:
+mro/basic.t                  SIG       Exit signal is 139
+mro/basic_01_c3.t            TESTS     Test results:
+mro/basic_01_c3_utf8.t       TESTS     Test results:
+mro/basic_02_c3.t            TESTS     Test results:
+mro/basic_02_c3_utf8.t       TESTS     Test results:
+mro/basic_03_c3.t            TESTS     Test results:
+mro/basic_03_c3_utf8.t       TESTS     Test results:
+mro/basic_04_c3.t            TESTS     Test results:
+mro/basic_04_c3_utf8.t       TESTS     Test results:
+mro/basic_utf8.t             SIG       Exit signal is 139
+mro/c3_with_overload.t       TESTS     Test results:
+mro/c3_with_overload_utf8.t  TESTS     Test results:
+mro/isa_aliases_utf8.t       BC        mro/isa_aliases_utf8_cc.c is generated (-O2)
+mro/isa_dfs.t                TESTS     Test results:
+mro/isa_dfs_utf8.t           TESTS     Test results:
+mro/isarev.t                 TESTS     Test results:
+mro/isarev_utf8.t            TESTS     Test results:
+mro/overload_c3.t            TESTS     Test results:
+mro/overload_c3_utf8.t       TESTS     Test results:
+mro/overload_dfs.t           TESTS     Test results:
+mro/package_aliases.t        TESTS     Test results:
+mro/pkg_gen.t                TESTS     Test results:
+mro/pkg_gen_utf8.t           TESTS     Test results:
+mro/vulcan_c3.t              TESTS     Test results:
+mro/vulcan_c3_utf8.t         TESTS     Test results:
+op/64bitint.t                SIG       Exit signal is 139
+op/aelem_u.t              COMPAT    needs XS::APItest, fails with the installed cperl too
+op/alarm.t                   TESTS     Test results:
+op/array.t                   PLAN      Plan was valid
+op/assignwarn.t              TESTS     Test results:
+op/attrs.t                   PLAN      Plan was valid
+op/bless.t                   TESTS     Test results:
+op/bop.t                     TESTS     Test results:
+op/caller.t                  TESTS     Test results:
+op/class.t                   TESTS     Test results:
+op/classnative.t             PLAN      Plan was valid
+op/coreamp.t                 PLAN      Plan was valid
+op/coresubs.t                SIG       Exit signal is 139
+op/coretypes.t               TESTS     Test results:
+op/die_keeperr.t             TESTS     Test results:
+op/do.t                      PLAN      Plan was valid
+op/dor.t                     TESTS     Test results:
+op/eval.t                    PLAN      Plan was valid
+op/exp.t                     TESTS     Test results:
+op/extern.t                  PLAN      Plan was valid
+op/filehandle.t              TESTS     Test results:
+op/filetest.t                TESTS     Test results:
+op/filetest_stack_ok.t       SIG       Exit signal is 139
+op/gmagic.t                  PLAN      Plan was valid
+op/goto.t                    SIG       Exit signal is 139
+op/goto_xs.t              COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
+op/gv.t                      SIG       Exit signal is 139
+op/hash-rt85026.t            GCC       op/hash-rt85026_cc.bin is compiled and ready to run.
+op/hash.t                    TESTS     Test results:
+op/hashassign.t              TESTS     Test results:
+op/inccode.t                 PLAN      Plan was valid
+op/incfilter.t               PLAN      Plan was valid
+op/infnan.t                  PLAN      Plan was valid
+op/int.t                     TESTS     Test results:
+op/kvaslice.t                TESTS     Test results:
+op/kvhslice.t                PLAN      Plan was valid
+op/lc.t                      SIG       Exit signal is 139
+op/leaky-magic.t             TESTS     Test results:
+op/lex_assign.t              TESTS     Test results:
+op/lexsub.t                  SIG       Exit signal is 139
+op/lfs.t                     PLAN      Plan was valid
+op/lvref.t                   PLAN      Plan was valid
+op/magic-27839.t             BC        op/magic-27839_cc.c is generated (-O2)
+op/magic.t                   TESTS     Test results:
+op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
+op/method.t                  TESTS     Test results:
+op/multi.t                   PLAN      Plan was valid
+op/my.t                      TESTS     Test results:
+op/native-array.t            TESTS     Test results:
+op/native-str.t              PLAN      Plan was valid
+op/native.t                  TESTS     Test results:
+op/pack.t                    PLAN      Plan was valid
+op/qr.t                      TESTS     Test results:
+op/range.t                   PLAN      Plan was valid
+op/ref.t                     PLAN      Plan was valid
+op/repeat.t                  TESTS     Test results:
+op/require_errors.t          PLAN      Plan was valid
+op/signatures.t              SIG       Exit signal is 139
+op/sigsystem.t               TESTS     Test results:
+op/sort.t                    GCC       op/sort_cc.bin is compiled and ready to run.
+op/sprintf.t                 SIG       Exit signal is 139
+op/sprintf2.t                TESTS     Test results:
+op/stash.t                   TESTS     Test results:
+op/stat.t                    PLAN      Plan was valid
+op/stat_errors.t             PLAN      Plan was valid
+op/state.t                   SIG       Exit signal is 139
+op/sub.t                     SIG       Exit signal is 139
+op/sub_lval.t                TESTS     Test results:
+op/substr.t                  TESTS     Test results:
+op/switch.t                  SIG       Exit signal is 139
+op/taint.t                   SIG       Exit signal is 139
+op/tie_fetch_count.t         TESTS     Test results:
+op/time.t                    TESTS     Test results:
+op/tr.t                      SIG       Exit signal is 139
+op/type-origin.t             PLAN      Plan was valid
+op/undef.t                   TESTS     Test results:
+op/universal.t               TESTS     Test results:
+op/utftaint.t                SIG       Exit signal is 139
+opbasic/arith.t              TESTS     Test results:
+opbasic/cmp.t                TESTS     Test results:
+re/overload.t                TESTS     Test results:
+re/pat.t                     TESTS     Test results:
+re/pat_advanced.t            PLAN      Plan was valid
+re/pat_re_eval.t             TESTS     Test results:
+re/qr-72922.t                TESTS     Test results:
+re/qr_gc.t                   TESTS     Test results:
+re/reg_eval_scope.t          PLAN      Plan was valid
+re/reg_fold.t                TESTS     Test results:
+re/reg_mesg.t                TESTS     Test results:
+re/subst.t                   TESTS     Test results:
+uni/caller.t                 TESTS     Test results:
+uni/class.t                  SIG       Exit signal is 139
+uni/fold.t                   EXIT      Exit code is 255
+uni/greek.t                  TESTS     Test results:
+uni/gv.t                     SIG       Exit signal is 139
+uni/latin2.t                 TESTS     Test results:
+uni/normalize.t              GCC       uni/normalize_cc.bin is compiled and ready to run.
+uni/package.t                TESTS     Test results:
+uni/readline.t               PLAN      Plan was valid
+uni/sprintf.t                BC        uni/sprintf_cc.c is generated (-O2)
+uni/stash.t                  TESTS     Test results:
+uni/write.t                  SIG       Exit signal is 139
