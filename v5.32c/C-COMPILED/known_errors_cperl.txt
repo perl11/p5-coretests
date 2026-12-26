@@ -25,20 +25,17 @@
 ../lib/blib.t             COMPAT    tests 1, 4, 5 fail with the installed cperl too
 ../lib/charnames.t        COMPAT    needs lib/unicore/UnicodeData.txt of a build tree, fails with the installed cperl too
 ../lib/Config.t           COMPAT    test 3 fails with the installed cperl too
-../lib/DB.t               EXIT      Exit code is 2
+../lib/DB.t               COMPAT    tests 13, 24 compare $0, the binary, with the source file of caller
 ../lib/diagnostics.t      COMPAT    BEGIN failed--compilation aborted
 ../lib/perl5db.t          COMPAT    needs XS::APItest, tests 9, 10, 136 fail with the installed cperl too
 ../lib/vars_carp.t        COMPAT    tests that use vars does not load Carp, the compiler loads it
 comp/final_line_num.t     COMPAT    test source is a deliberate syntax error
-comp/form_scope.t         PLAN      Plan was valid
 comp/require.t            COMPAT    saves %INC in BEGIN and restores it, with the modules of the compiler
 op/aelem_u.t              COMPAT    needs XS::APItest, fails with the installed cperl too
 op/goto_xs.t              COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
-op/leaky-magic.t          TESTS     Test results:
-op/magic.t                TESTS     Test results:
 op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
-op/write.t                TESTS     Test results:
-re/overload.t             TESTS     Test results:
+op/write.t                COMPAT    578 is a leak test, a static FORMAT is not freed
+re/overload.t             TESTS     86: (??{}) pattern rewritten by overload::constant qr and a concat overload
 re/pat_advanced.t         TESTS      800, 801: a charnames handler with a state is called again at init for m'\N{EVIL}'
-uni/greek.t               TESTS     Test results:
-uni/latin2.t              TESTS     Test results:
+uni/greek.t               COMPAT    use encoding (cperl only): the patterns are compiled at init without the lexical encoding
+uni/latin2.t              COMPAT    use encoding (cperl only): the patterns are compiled at init without the lexical encoding
