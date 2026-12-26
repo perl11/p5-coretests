@@ -40,7 +40,6 @@
 ../lib/unroll.t           TESTS     Test results:
 ../lib/utf8.t             PLAN      Plan was valid
 ../lib/vars_carp.t        COMPAT    tests that use vars does not load Carp, the compiler loads it
-comp/decl.t               PLAN      Plan was valid
 comp/final_line_num.t     COMPAT    test source is a deliberate syntax error
 comp/form_scope.t         SIG       134: pp_leave: Assertion CxTYPE(cx) == CXt_BLOCK, only with DEBUGGING
 comp/parser.t             TESTS     Test results:
@@ -49,12 +48,11 @@ op/64bitint.t             TESTS     large integers are compared and added as dou
 op/aelem_u.t              COMPAT    needs XS::APItest, fails with the installed cperl too
 op/coreamp.t              PLAN      Plan was valid
 op/eval.t                 SIG       Exit signal is 139 
-op/goto.t                 SIG       Exit signal is 134 
+op/goto.t                 SIG       139: goto NOWHERE, endless recursion in S_dofindlabel
 op/goto_xs.t              COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
 op/gv.t                   TESTS     280, 282: gv_downgrade, the constant is a glob
 op/infnan.t               TESTS     Test results:
 op/loopctl.t              PLAN      dies at 62: last $label in an eval, Label not found
-op/lvref.t                SIG       Exit signal is 134 
 op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
 op/method.t               TESTS     175, 198: static XS method call with local *name, and after delete $Class::{name}
 op/my.t                   TESTS     Test results:
@@ -64,8 +62,6 @@ op/native.t               TESTS     Test results:
 op/pack.t                 PLAN      Plan was valid
 op/range.t                PLAN      Plan was valid
 op/ref.t                  PLAN      Plan was valid
-op/rt119311.t             SIG       134: S_dofindlabel: Assertion has_kids, goto LABEL
-op/sort.t                 SIG       Exit signal is 134 
 op/switch.t               SIG       Exit signal is 134 
 op/taint.t                SIG       Exit signal is 139 
 op/type-origin.t          PLAN      Plan was valid
@@ -80,7 +76,6 @@ re/pat.t                  TESTS     39: yz matches /y/o (or not)
 re/pat_advanced.t         SIG       Exit signal is 139 
 re/qr_gc.t                TESTS     Test results:
 uni/class.t               SIG       Exit signal is 139 
-uni/fold.t                SIG       Exit signal is 134 
 uni/greek.t               COMPAT    use encoding (cperl only): the patterns are compiled at init without the lexical encoding
 uni/latin2.t              COMPAT    use encoding (cperl only): the patterns are compiled at init without the lexical encoding
 uni/normalize.t           TESTS     12078: NAME_HEK of a sub with a prototype
