@@ -22,30 +22,25 @@
 # - Any line in this file not corresponding to a symlink in this folder will be ignored.
 # - Fields are white space delimited. It's assumed $test and $type will have no spaces in them.
 #
-
-comp/final_line_num.t     COMPAT    test source is a deliberate syntax error
-../lib/diagnostics.t      COMPAT    BEGIN failed--compilation aborted
-op/goto_xs.t              COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
+../lib/blib.t             COMPAT    tests 1, 4, 5 fail with the installed cperl too
 ../lib/charnames.t        COMPAT    needs lib/unicore/UnicodeData.txt of a build tree, fails with the installed cperl too
 ../lib/Config.t           COMPAT    test 3 fails with the installed cperl too
-../lib/blib.t             COMPAT    tests 1, 4, 5 fail with the installed cperl too
+../lib/DB.t               EXIT      Exit code is 2
+../lib/diagnostics.t      COMPAT    BEGIN failed--compilation aborted
+../lib/inline.t           TESTS     Test results:
 ../lib/perl5db.t          COMPAT    needs XS::APItest, tests 9, 10, 136 fail with the installed cperl too
-op/aelem_u.t              COMPAT    needs XS::APItest, fails with the installed cperl too
 ../lib/vars_carp.t        COMPAT    tests that use vars does not load Carp, the compiler loads it
+comp/final_line_num.t     COMPAT    test source is a deliberate syntax error
+comp/form_scope.t         PLAN      Plan was valid
 comp/require.t            COMPAT    saves %INC in BEGIN and restores it, with the modules of the compiler
+op/aelem_u.t              COMPAT    needs XS::APItest, fails with the installed cperl too
+op/goto_xs.t              COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
+op/leaky-magic.t          TESTS     Test results:
+op/magic.t                TESTS     Test results:
 op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
-op/universal.t            TESTS     test 142 fails with cperl 5.32.0 too [cperl #477]
-op/method.t               TESTS     test 206 fails with cperl 5.32.0 too [cperl #470]
-../lib/DB.t               PLAN      tests 12, 23: $DB::filename and the backtrace file
-../lib/inline.t           TESTS     49, 50: undef &name at run-time does not reach inlined call sites
-comp/form_scope.t         PLAN      test 14: END block with a format after BEGIN { \&END }
-op/classnative.t          SIG       cperl native classes (ffi) are not supported
-op/extern.t               SIG       cperl extern subs (ffi) are not supported
-op/externmini.t           SIG       cperl extern subs (ffi) are not supported
-op/leaky-magic.t          TESTS     test 1: Errno is compiled in
-op/magic.t                TESTS     test 105: Errno is compiled in
-op/symbolcache.t          TESTS     test 5: undef of a sub at run-time does not reach its call sites
-op/write.t                TESTS     test 578: formats in subs do not leak
-re/overload.t             TESTS     test 86: overload::constant qr with a run-time code block
-uni/greek.t               TESTS     use encoding is not kept for the patterns
-uni/latin2.t              TESTS     use encoding is not kept for the patterns
+op/symbolcache.t          TESTS     Test results:
+op/write.t                TESTS     Test results:
+re/overload.t             TESTS     Test results:
+re/pat_advanced.t         PLAN      Plan was valid
+uni/greek.t               TESTS     Test results:
+uni/latin2.t              TESTS     Test results:
