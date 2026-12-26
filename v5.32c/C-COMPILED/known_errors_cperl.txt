@@ -27,7 +27,6 @@
 ../lib/Config.t           COMPAT    test 3 fails with the installed cperl too
 ../lib/DB.t               EXIT      Exit code is 2
 ../lib/diagnostics.t      COMPAT    BEGIN failed--compilation aborted
-../lib/inline.t           TESTS     Test results:
 ../lib/perl5db.t          COMPAT    needs XS::APItest, tests 9, 10, 136 fail with the installed cperl too
 ../lib/vars_carp.t        COMPAT    tests that use vars does not load Carp, the compiler loads it
 comp/final_line_num.t     COMPAT    test source is a deliberate syntax error
@@ -38,7 +37,6 @@ op/goto_xs.t              COMPAT    BEGIN failed--compilation aborted at (eval 9
 op/leaky-magic.t          TESTS     Test results:
 op/magic.t                TESTS     Test results:
 op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
-op/symbolcache.t          TESTS     Test results:
 op/write.t                TESTS     Test results:
 re/overload.t             TESTS     Test results:
 re/pat_advanced.t         PLAN      Plan was valid
