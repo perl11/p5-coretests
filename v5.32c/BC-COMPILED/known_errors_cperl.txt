@@ -27,38 +27,36 @@
 ../lib/Config.t           COMPAT    test 3 fails with the installed cperl too
 ../lib/DB.t               COMPAT    tests 13, 24 compare $0, the bytecode file, with the source file of caller
 ../lib/diagnostics.t      COMPAT    BEGIN failed--compilation aborted
-../lib/inline.t               TESTS     tests 49, 50: undef &name of an inlined sub
-../lib/overload.t             TESTS     tests 4892, 4893, 4898, 4903, 4906, 4911, 4912 ...
-../lib/overloading.t          PLAN      dies after test 48: Use of uninitialized value $^H{"overloading"}
+../lib/inline.t           TESTS     tests 49, 50: undef &name of an inlined sub
+../lib/overload.t         TESTS     tests 4892, 4893, 4898, 4903, 4906, 4911, 4912 ...
+../lib/overloading.t      PLAN      dies after test 48: Use of uninitialized value $^H{"overloading"}
 ../lib/perl5db.t          COMPAT    needs XS::APItest, tests 9, 10, 136 fail with the installed cperl too
-../lib/vmsish.t               EXIT      test 1: $^H at run-time is not the one of the end of the compilation
-comp/form_scope.t             PLAN      panic: del_backref, svp=0 at line 49, after test 3
-comp/require.t                PLAN      Failed to load Config for some reason, after test 53
-io/layers.t                   SIG       sv.c: Perl_sv_2pv_flags: Assertion SvTYPE(sv) != SVt_PVAV
+../lib/vmsish.t           EXIT      test 1: $^H at run-time is not the one of the end of the compilation
+comp/form_scope.t         PLAN      panic: del_backref, svp=0 at line 49, after test 3
+comp/require.t            PLAN      Failed to load Config for some reason, after test 53
 op/aelem_u.t              COMPAT    needs XS::APItest, fails with the installed cperl too
-op/caller.t                   PLAN      Attempt to free unreferenced scalar, at the end
+op/caller.t               PLAN      Attempt to free unreferenced scalar, at the end
 op/coresubs.t             COMPAT    uses B itself, with the B::UNOP methods of the compiler
 op/current_sub.t          COMPAT    tests in BEGIN blocks, which are not run again: test.pl counts from 1 at run-time
 op/goto_xs.t              COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
-op/hash-rt85026.t             PLAN      no output, exit code 22
-op/lc.t                       TESTS     test 133: uc(TEMP ref) does not produce a corrupt string
-op/leaky-magic.t              PLAN      planned 144 tests but ran 72, ends after $foo::^N
-op/lexsub.t                   TESTS     tests 78, 100, 142
-op/magic.t                    PLAN      tests 104, 106
+op/lc.t                   TESTS     test 133: uc(TEMP ref) does not produce a corrupt string
+op/leaky-magic.t          PLAN      planned 144 tests but ran 72, ends after $foo::^N
+op/lexsub.t               TESTS     tests 78, 100, 142
+op/magic.t                PLAN      tests 104, 106
 op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
-op/override.t                 PLAN      the compiler dies: subs of Config_heavy.pl redefined
-op/require_errors.t           TESTS     test 43, Attempt to free unreferenced scalar
-op/split.t                    TESTS     tests 101, 102, 105-107
-op/sub_lval.t                 TESTS     test 136: sub declaration with :lvalue applies it to XSUBs
-op/taint.t                    TESTS     tests 791, 792, 882, 884, 886, 888
-op/tie_fetch_count.t          TESTS     tests 59-61: readline() on unopened filehandle DATA
-op/type-origin.t              TESTS     test 22: the rettype hint of an unbound multi call
-op/write.t                    PLAN      panic: del_backref at line 1982, after test 577
-re/overload.t                 TESTS     test 86
-re/pat_advanced.t             PLAN      the compiler dies: string constant argument contains NUL, "_charnames\000A"
-re/qr_gc.t                    TESTS     tests 1, 2
-re/reg_namedcapture.t         TESTS     test 2
-re/regexp.t                   PLAN      Bizarre copy of CODE in scalar assignment at line 431, or a timeout
-re/subst.t                    TESTS     tests 112-114
-uni/class.t                   PLAN      Unknown user-defined property name \p{main::IsProperty}, after test 11
-uni/normalize.t               TESTS     test 12078
+op/override.t             PLAN      the compiler dies: subs of Config_heavy.pl redefined
+op/require_errors.t       TESTS     test 43, Attempt to free unreferenced scalar
+op/split.t                TESTS     tests 101, 102, 105-107
+op/sub_lval.t             TESTS     test 136: sub declaration with :lvalue applies it to XSUBs
+op/taint.t                TESTS     tests 791, 792, 882, 884, 886, 888
+op/tie_fetch_count.t      TESTS     tests 59-61: readline() on unopened filehandle DATA
+op/type-origin.t          TESTS     test 22: the rettype hint of an unbound multi call
+op/write.t                PLAN      panic: del_backref at line 1982, after test 577
+re/overload.t             TESTS     test 86
+re/pat_advanced.t         PLAN      the compiler dies: string constant argument contains NUL, "_charnames\000A"
+re/qr_gc.t                TESTS     tests 1, 2
+re/reg_namedcapture.t     TESTS     test 2
+re/regexp.t               PLAN      Bizarre copy of CODE in scalar assignment at line 431, or a timeout
+re/subst.t                TESTS     tests 112-114
+uni/class.t               PLAN      Unknown user-defined property name \p{main::IsProperty}, after test 11
+uni/normalize.t           TESTS     test 12078
