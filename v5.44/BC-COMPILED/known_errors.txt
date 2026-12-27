@@ -26,41 +26,41 @@
 ../lib/charnames.t            COMPAT    needs lib/unicore/xyzzy_alias.pl of a build tree, fails with the installed perl too
 ../lib/DB.t                   COMPAT    tests 13, 24 compare $0, the bytecode file, with the source file of caller
 ../lib/diagnostics.t          COMPAT    BEGIN failed: Can't locate ./t/test.pl
-../lib/overload.t             PLAN      Plan was valid
+../lib/overload.t             PLAN      tests 4892, 4893, 4898, 4903, 4906, 4911, 4912 ..., and no plan
 ../lib/perl5db.t              COMPAT    needs ../lib/perl5db/t of a build tree, fails with the installed perl too
-../lib/vmsish.t               EXIT      Exit code is 1
+../lib/vmsish.t               EXIT      test 1: $^H at run-time is not the one of the end of the compilation
 ../lib/warnings.t             COMPAT    tests 500, 565 fail with the installed perl too
 comp/final_line_num.t         COMPAT    test source is a deliberate syntax error
-comp/form_scope.t             PLAN      Plan was valid
-comp/parser.t                 TESTS     Test results:
-io/layers.t                   TESTS     Test results:
-op/caller.t                   PLAN      Plan was valid
+comp/form_scope.t             PLAN      panic: del_backref, svp=0 at line 49, after test 3
+comp/parser.t                 TESTS     test 175
+io/layers.t                   TESTS     tests 9, 12-14, 17-23, 25, 27, 30-34, 36, 39
+op/caller.t                   PLAN      tests 1, 107
 op/current_sub.t              COMPAT    tests in BEGIN blocks, which are not run again: test.pl counts from 1 at run-time
 op/dbm.t                      COMPAT    test 3 fails with the installed perl too
 op/goto-sub.t                 COMPAT    needs XS::APItest
 op/goto_xs.t                  COMPAT    needs XS::APItest
-op/gv.t                       TESTS     Test results:
-op/hash-clear-placeholders.t  PLAN      Plan was valid
-op/hash-rt85026.t             PLAN      Plan was valid
-op/lc.t                       TESTS     Test results:
-op/leaky-magic.t              PLAN      Plan was valid
-op/lexsub.t                   TESTS     Test results:
-op/magic.t                    PLAN      Plan was valid
-op/require_errors.t           TESTS     Test results:
-op/split.t                    TESTS     Test results:
+op/gv.t                       TESTS     test 267
+op/hash-clear-placeholders.t  PLAN      no output, exit code 25
+op/hash-rt85026.t             PLAN      no output, exit code 25
+op/lc.t                       TESTS     test 133: uc(TEMP ref) does not produce a corrupt string
+op/leaky-magic.t              PLAN      planned 142 tests but ran 71
+op/lexsub.t                   TESTS     tests 78, 142
+op/magic.t                    PLAN      the plan is not valid
+op/require_errors.t           TESTS     test 42
+op/split.t                    TESTS     tests 112, 113, 116-118
 op/stat.t                     COMPAT    tests 45, 46, 48 need a tty, they fail with the installed perl too
-op/sub_lval.t                 TESTS     Test results:
-op/taint.t                    TESTS     Test results:
-op/tie_fetch_count.t          TESTS     Test results:
+op/sub_lval.t                 TESTS     test 136: sub declaration with :lvalue applies it to XSUBs
+op/taint.t                    TESTS     tests 865, 866
+op/tie_fetch_count.t          TESTS     tests 59-61: readline() on unopened filehandle DATA
 op/try.t                      COMPAT    tests 22, 23 compare $0, the bytecode file, with the source file of caller and of a warning
-op/write.t                    PLAN      Plan was valid
-re/overload.t                 TESTS     Test results:
-re/pat.t                      TESTS     Test results:
-re/pat_advanced.t             PLAN      Plan was valid
-re/qr_gc.t                    TESTS     Test results:
-re/reg_namedcapture.t         TESTS     Test results:
-re/regexp.t                   PLAN      Plan was valid
-re/subst.t                    TESTS     Test results:
+op/write.t                    PLAN      panic: del_backref at line 2038, after test 589
+re/overload.t                 TESTS     test 86
+re/pat.t                      TESTS     tests 1244, 1249, 1252, 1257, 1262, 1264, 1266, 1267: Use of uninitialized value $copy in regexp compilation
+re/pat_advanced.t             PLAN      the compiler dies: string constant argument contains NUL, "_charnames\000A"
+re/qr_gc.t                    TESTS     tests 1, 2
+re/reg_namedcapture.t         TESTS     test 2
+re/regexp.t                   PLAN      Bizarre copy of ARRAY in padsv scalar assignment at line 467
+re/subst.t                    TESTS     tests 112-114
 re/uniprops01.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
 re/uniprops02.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
 re/uniprops03.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
@@ -71,4 +71,4 @@ re/uniprops07.t               COMPAT    needs lib/unicore/TestProp.pl of a build
 re/uniprops08.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
 re/uniprops09.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
 re/uniprops10.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
-uni/class.t                   PLAN      Plan was valid
+uni/class.t                   PLAN      Unknown user-defined property name \p{main::IsProperty}, after test 11
