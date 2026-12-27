@@ -45,7 +45,6 @@ op/lexsub.t               TESTS     tests 78, 100, 142
 op/magic.t                PLAN      tests 104, 106
 op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
 op/override.t             PLAN      the compiler dies: subs of Config_heavy.pl redefined
-op/require_errors.t       TESTS     test 43, Attempt to free unreferenced scalar
 op/split.t                TESTS     tests 101, 102, 105-107
 op/sub_lval.t             TESTS     test 136: sub declaration with :lvalue applies it to XSUBs
 op/taint.t                TESTS     tests 791, 792, 882, 884, 886, 888
@@ -54,7 +53,6 @@ op/type-origin.t          TESTS     test 22: the rettype hint of an unbound mult
 re/overload.t             TESTS     test 86
 re/pat_advanced.t         PLAN      the compiler dies: string constant argument contains NUL, "_charnames\000A"
 re/qr_gc.t                TESTS     tests 1, 2
-re/reg_namedcapture.t     TESTS     test 2
 re/regexp.t               PLAN      Bizarre copy of CODE in scalar assignment at line 431, or a timeout
 re/subst.t                TESTS     tests 112-114
 uni/class.t               PLAN      Unknown user-defined property name \p{main::IsProperty}, after test 11

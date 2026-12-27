@@ -42,7 +42,6 @@ op/lc.t                TESTS     test 133: uc(TEMP ref) does not produce a corru
 op/leaky-magic.t       PLAN      planned 142 tests but ran 71
 op/lexsub.t            TESTS     tests 78, 142
 op/magic.t             PLAN      the plan is not valid
-op/require_errors.t    TESTS     test 42
 op/split.t             TESTS     tests 112, 113, 116-118
 op/stat.t              COMPAT    tests 45, 46, 48 need a tty, they fail with the installed perl too
 op/sub_lval.t          TESTS     test 136: sub declaration with :lvalue applies it to XSUBs
@@ -52,7 +51,6 @@ op/try.t               COMPAT    tests 22, 23 compare $0, the bytecode file, wit
 re/overload.t          TESTS     test 86
 re/pat_advanced.t      PLAN      the compiler dies: string constant argument contains NUL, "_charnames\000A"
 re/qr_gc.t             TESTS     tests 1, 2
-re/reg_namedcapture.t  TESTS     test 2
 re/regexp.t            PLAN      Bizarre copy of ARRAY in padsv scalar assignment at line 467
 re/subst.t             TESTS     tests 112-114
 re/uniprops01.t        COMPAT    needs lib/unicore/TestProp.pl of a build tree
