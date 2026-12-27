@@ -32,7 +32,7 @@
 ../lib/overloading.t      PLAN      dies after test 48: Use of uninitialized value $^H{"overloading"}
 ../lib/perl5db.t          COMPAT    needs XS::APItest, tests 9, 10, 136 fail with the installed cperl too
 ../lib/vmsish.t           EXIT      test 1: $^H at run-time is not the one of the end of the compilation
-comp/form_scope.t         PLAN      panic: del_backref, svp=0 at line 49, after test 3
+comp/form_scope.t         PLAN      test 13 is not printed: a format closing over a redefined sub
 comp/require.t            PLAN      Failed to load Config for some reason, after test 53
 op/aelem_u.t              COMPAT    needs XS::APItest, fails with the installed cperl too
 op/caller.t               PLAN      Attempt to free unreferenced scalar, at the end
@@ -51,7 +51,6 @@ op/sub_lval.t             TESTS     test 136: sub declaration with :lvalue appli
 op/taint.t                TESTS     tests 791, 792, 882, 884, 886, 888
 op/tie_fetch_count.t      TESTS     tests 59-61: readline() on unopened filehandle DATA
 op/type-origin.t          TESTS     test 22: the rettype hint of an unbound multi call
-op/write.t                PLAN      panic: del_backref at line 1982, after test 577
 re/overload.t             TESTS     test 86
 re/pat_advanced.t         PLAN      the compiler dies: string constant argument contains NUL, "_charnames\000A"
 re/qr_gc.t                TESTS     tests 1, 2
