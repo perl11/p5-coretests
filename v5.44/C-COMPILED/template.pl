@@ -24,12 +24,14 @@ if ( $0 =~ m{/template\.pl$} ) {
   exit;
 }
 
-# The links in CC-COMPILED test B::CC -O2 with this template, with the
-# known errors of that directory.
-my $backend = $0 =~ m{/CC-COMPILED/} ? 'CC' : 'C';
-my @optimizations = $ENV{'BC_TEST_OPTIMIZATIONS'} || ( $backend eq 'CC' ? '-O2' : '-O3,-fno-fold' );
+# The links in CC-COMPILED test B::CC -O2 with this template, the links in
+# BC-COMPILED B::Bytecode with the ByteLoader, with the known errors of
+# their directory.
+my $backend = $0 =~ m{/CC-COMPILED/} ? 'CC' : $0 =~ m{/BC-COMPILED/} ? 'Bytecode' : 'C';
+my @optimizations = $ENV{'BC_TEST_OPTIMIZATIONS'}
+  || ( $backend eq 'CC' ? '-O2' : $backend eq 'Bytecode' ? '-H' : '-O3,-fno-fold' );
 $optimizations[0] .= ',-v'        if $ENV{VERBOSE};
-$optimizations[0] .= ',-fwalkall' if $ENV{BC_WALK};
+$optimizations[0] .= ',-fwalkall' if $ENV{BC_WALK} and $backend ne 'Bytecode';
 
 # Setup file_to_test to be the file we actually want to test.
 my ( $file_to_test, $path ) = fileparse($0);
@@ -84,10 +86,15 @@ close $fh;
 $taint = ( ( $taint =~ m/\s\-w?T/ ) ? '-T' : '' );
 pass( $taint ? "Taint mode!" : "Not in taint mode" );
 
-# other names with CC: both backends may test the same file in parallel
-my $suffix = $backend eq 'CC' ? '_cc' : '';
+# other names with CC: the backends may test the same file in parallel
+my $suffix = $backend eq 'CC' ? '_cc' : $backend eq 'Bytecode' ? '_bc' : '';
 ( my $c_file   = $file_to_test ) =~ s/\.t$/$suffix.c/;
 ( my $bin_file = $file_to_test ) =~ s/\.t$/$suffix.bin/;
+# the bytecode is run as it is, by the same perl
+if ( $backend eq 'Bytecode' ) {
+  ( $c_file = $file_to_test ) =~ s/\.t$/$suffix.plc/;
+  $bin_file = $c_file;
+}
 unlink $bin_file, $c_file;
 
 my $PERL = $^X =~ m/\s/ ? qq{"$^X"} : $^X;
@@ -154,11 +161,11 @@ foreach my $optimization (@optimizations) {
     $harness_opts .= " -I$FindBin::Bin/../../../../.." if $backend eq 'CC';
     $cmd = "$PERL $FindBin::Bin/../../../../../script/cc_harness $harness_opts $c_file -o $bin_file 2>&1";
     diag $cmd if $ENV{VERBOSE};
-    my $compile_output = `$cmd`;
+    my $compile_output = $backend eq 'Bytecode' ? '' : `$cmd`;
     note $compile_output if $compile_output;
 
     # Validate compiles
-    unless ( $errors->check_todo( -x $bin_file, 
+    unless ( $errors->check_todo( $backend eq 'Bytecode' ? -s $bin_file : -x $bin_file,
                                   "$bin_file is compiled and ready to run.", 'GCC' ) ) {
       unlink $c_file, $bin_file unless $ENV{BC_DEVEL};
       unlink "$bin_file.begin";
@@ -175,7 +182,10 @@ foreach my $optimization (@optimizations) {
       merge     => 1,
       stdout    => $out_fh,
       # the output of BEGIN from the compilation first, then the binary
-      exec      => [ 'sh', '-c', 'cat "$1.begin" 2>/dev/null; exec "./$1"', 'sh' ],
+      exec      => $backend eq 'Bytecode'
+        ? [ $^X, "$FindBin::Bin/../../../lib/run_bytecode.pl", "$bin_file.begin",
+            $^X, ( split ' ', $blib ), ( $taint ? $taint : () ) ]
+        : [ 'sh', '-c', 'cat "$1.begin" 2>/dev/null; exec "./$1"', 'sh' ],
       );
     my $harness = TAP::Harness->new( \%args );
     my $res     = $harness->runtests($bin_file);

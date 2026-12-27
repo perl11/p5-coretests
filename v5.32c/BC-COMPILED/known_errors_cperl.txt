@@ -1,0 +1,64 @@
+#
+# This file tracks known errors in the compiled unit test suite with B::Bytecode and the ByteLoader.
+#
+# FILE FORMAT: $test\s+$type\s+$description
+#    $test = Name of unit test file. A Symlink file should exist in this directory pointing to this file.
+#            The file will have -- corresponding to slashses so unit tests can live in subdirectories under t/
+#    $type = Type of test failure. See below for possible values.
+#    $description = Information that will display on the TODOs so the test will pass.
+#
+# Failure profiles $type may be set to:
+#    BC      => B::Bytecode fails to generate the bytecode
+#    GCC     => (not used: no C compiler)
+#    SIG     => The bytecode exits with signal
+#    PLAN    => Crashes before completion
+#    TESTS   => Some tests are failing
+#    SEQ     => The tests run out of sequence
+#    TODO    => TODO test unexpectedly failing/succeeding
+#    COMPAT  => Test isn't useful for B::Bytecode. This test will be a skip_all.
+#    SKIP    => The test is so broken that we prefer to skip it for now. ( ~skip_all )
+#
+# NOTES:
+# - Any line in this file not corresponding to a symlink in this folder will be ignored.
+# - Fields are white space delimited. It's assumed $test and $type will have no spaces in them.
+#
+../lib/blib.t             COMPAT    tests 1, 4, 5 fail with the installed cperl too
+../lib/charnames.t        COMPAT    needs lib/unicore/UnicodeData.txt of a build tree, fails with the installed cperl too
+../lib/Config.t           COMPAT    test 3 fails with the installed cperl too
+../lib/DB.t               COMPAT    tests 13, 24 compare $0, the bytecode file, with the source file of caller
+../lib/diagnostics.t      COMPAT    BEGIN failed--compilation aborted
+../lib/inline.t           TESTS     Test results:
+../lib/overload.t         TESTS     Test results:
+../lib/overloading.t      PLAN      Plan was valid
+../lib/perl5db.t          COMPAT    needs XS::APItest, tests 9, 10, 136 fail with the installed cperl too
+../lib/vmsish.t           EXIT      Exit code is 1
+comp/form_scope.t         PLAN      Plan was valid
+comp/require.t            PLAN      Plan was valid
+io/layers.t               SIG       Exit signal is 134 
+op/aelem_u.t              COMPAT    needs XS::APItest, fails with the installed cperl too
+op/caller.t               PLAN      Plan was valid
+op/coresubs.t             COMPAT    uses B itself, with the B::UNOP methods of the compiler
+op/current_sub.t          COMPAT    tests in BEGIN blocks, which are not run again: test.pl counts from 1 at run-time
+op/goto_xs.t              COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
+op/hash-rt85026.t         PLAN      Plan was valid
+op/lc.t                   TESTS     Test results:
+op/leaky-magic.t          PLAN      Plan was valid
+op/lexsub.t               TESTS     Test results:
+op/magic.t                PLAN      Plan was valid
+op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
+op/override.t             PLAN      Plan was valid
+op/require_errors.t       TESTS     Test results:
+op/split.t                TESTS     Test results:
+op/sub_lval.t             TESTS     Test results:
+op/taint.t                TESTS     Test results:
+op/tie_fetch_count.t      TESTS     Test results:
+op/type-origin.t          TESTS     Test results:
+op/write.t                PLAN      Plan was valid
+re/overload.t             TESTS     Test results:
+re/pat_advanced.t         PLAN      Plan was valid
+re/qr_gc.t                TESTS     Test results:
+re/reg_namedcapture.t     TESTS     Test results:
+re/regexp.t               PLAN      Plan was valid
+re/subst.t                TESTS     Test results:
+uni/class.t               PLAN      Plan was valid
+uni/normalize.t           TESTS     Test results:

@@ -1,0 +1,74 @@
+#
+# This file tracks known errors in the compiled unit test suite with B::Bytecode and the ByteLoader.
+#
+# FILE FORMAT: $test\s+$type\s+$description
+#    $test = Name of unit test file. A Symlink file should exist in this directory pointing to this file.
+#            The file will have -- corresponding to slashses so unit tests can live in subdirectories under t/
+#    $type = Type of test failure. See below for possible values.
+#    $description = Information that will display on the TODOs so the test will pass.
+#
+# Failure profiles $type may be set to:
+#    BC      => B::Bytecode fails to generate the bytecode
+#    GCC     => (not used: no C compiler)
+#    SIG     => The bytecode exits with signal
+#    PLAN    => Crashes before completion
+#    TESTS   => Some tests are failing
+#    SEQ     => The tests run out of sequence
+#    TODO    => TODO test unexpectedly failing/succeeding
+#    COMPAT  => Test isn't useful for B::Bytecode. This test will be a skip_all.
+#    SKIP    => The test is so broken that we prefer to skip it for now. ( ~skip_all )
+#
+# NOTES:
+# - Any line in this file not corresponding to a symlink in this folder will be ignored.
+# - Fields are white space delimited. It's assumed $test and $type will have no spaces in them.
+#
+../lib/blib.t                 COMPAT    tests 1, 4, 5 fail with the installed perl too
+../lib/charnames.t            COMPAT    needs lib/unicore/xyzzy_alias.pl of a build tree, fails with the installed perl too
+../lib/DB.t                   COMPAT    tests 13, 24 compare $0, the bytecode file, with the source file of caller
+../lib/diagnostics.t          COMPAT    BEGIN failed: Can't locate ./t/test.pl
+../lib/overload.t             PLAN      Plan was valid
+../lib/perl5db.t              COMPAT    needs ../lib/perl5db/t of a build tree, fails with the installed perl too
+../lib/vmsish.t               EXIT      Exit code is 1
+../lib/warnings.t             COMPAT    tests 500, 565 fail with the installed perl too
+comp/final_line_num.t         COMPAT    test source is a deliberate syntax error
+comp/form_scope.t             PLAN      Plan was valid
+comp/parser.t                 TESTS     Test results:
+io/layers.t                   TESTS     Test results:
+op/caller.t                   PLAN      Plan was valid
+op/current_sub.t              COMPAT    tests in BEGIN blocks, which are not run again: test.pl counts from 1 at run-time
+op/dbm.t                      COMPAT    test 3 fails with the installed perl too
+op/goto-sub.t                 COMPAT    needs XS::APItest
+op/goto_xs.t                  COMPAT    needs XS::APItest
+op/gv.t                       TESTS     Test results:
+op/hash-clear-placeholders.t  PLAN      Plan was valid
+op/hash-rt85026.t             PLAN      Plan was valid
+op/lc.t                       TESTS     Test results:
+op/leaky-magic.t              PLAN      Plan was valid
+op/lexsub.t                   TESTS     Test results:
+op/magic.t                    PLAN      Plan was valid
+op/require_errors.t           TESTS     Test results:
+op/split.t                    TESTS     Test results:
+op/stat.t                     COMPAT    tests 45, 46, 48 need a tty, they fail with the installed perl too
+op/sub_lval.t                 TESTS     Test results:
+op/taint.t                    TESTS     Test results:
+op/tie_fetch_count.t          TESTS     Test results:
+op/try.t                      COMPAT    tests 22, 23 compare $0, the bytecode file, with the source file of caller and of a warning
+op/write.t                    PLAN      Plan was valid
+re/overload.t                 TESTS     Test results:
+re/pat.t                      TESTS     Test results:
+re/pat_advanced.t             PLAN      Plan was valid
+re/qr_gc.t                    TESTS     Test results:
+re/reg_namedcapture.t         TESTS     Test results:
+re/regexp.t                   PLAN      Plan was valid
+re/subst.t                    TESTS     Test results:
+re/uniprops01.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
+re/uniprops02.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
+re/uniprops03.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
+re/uniprops04.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
+re/uniprops05.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
+re/uniprops06.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
+re/uniprops07.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
+re/uniprops08.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
+re/uniprops09.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
+re/uniprops10.t               COMPAT    needs lib/unicore/TestProp.pl of a build tree
+uni/class.t                   PLAN      Plan was valid
