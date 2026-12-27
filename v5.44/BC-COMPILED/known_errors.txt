@@ -39,9 +39,9 @@ op/dbm.t               COMPAT    test 3 fails with the installed perl too
 op/goto-sub.t          COMPAT    needs XS::APItest
 op/goto_xs.t           COMPAT    needs XS::APItest
 op/lc.t                TESTS     test 133: uc(TEMP ref) does not produce a corrupt string
-op/leaky-magic.t       PLAN      planned 142 tests but ran 71
+op/leaky-magic.t       COMPAT      counts its plan with use tests N; which is run again at load-time: twice the tests are planned
 op/lexsub.t            TESTS     tests 78, 142
-op/magic.t             PLAN      the plan is not valid
+op/magic.t             COMPAT      60 tests in a BEGIN block, which is not run again: test.pl counts from 1 at run-time
 op/split.t             TESTS     tests 112, 113, 116-118
 op/stat.t              COMPAT    tests 45, 46, 48 need a tty, they fail with the installed perl too
 op/sub_lval.t          TESTS     test 136: sub declaration with :lvalue applies it to XSUBs
