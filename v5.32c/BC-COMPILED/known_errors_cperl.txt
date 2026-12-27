@@ -29,7 +29,7 @@
 ../lib/diagnostics.t      COMPAT    BEGIN failed--compilation aborted
 ../lib/inline.t           TESTS     tests 49, 50: undef &name of an inlined sub
 ../lib/overload.t         TESTS     tests 4892, 4893, 4898, 4903, 4906, 4911, 4912 ...
-../lib/overloading.t      PLAN      dies after test 48: Use of uninitialized value $^H{"overloading"}
+../lib/overloading.t      COMPAT    2 tests in a BEGIN block, which is not run again: Test::More counts from 1 at run-time
 ../lib/perl5db.t          COMPAT    needs XS::APItest, tests 9, 10, 136 fail with the installed cperl too
 ../lib/vmsish.t           EXIT      test 1: $^H at run-time is not the one of the end of the compilation
 comp/form_scope.t         PLAN      test 13 is not printed: a format closing over a redefined sub
@@ -39,10 +39,9 @@ op/caller.t               PLAN      Attempt to free unreferenced scalar, at the 
 op/coresubs.t             COMPAT    uses B itself, with the B::UNOP methods of the compiler
 op/current_sub.t          COMPAT    tests in BEGIN blocks, which are not run again: test.pl counts from 1 at run-time
 op/goto_xs.t              COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
-op/lc.t                   TESTS     test 133: uc(TEMP ref) does not produce a corrupt string
-op/leaky-magic.t          COMPAT      counts its plan with use tests N; which is run again at load-time: twice the tests are planned
+op/leaky-magic.t          COMPAT    counts its plan with use tests N; which is run again at load-time: twice the tests are planned
 op/lexsub.t               TESTS     tests 78, 100, 142
-op/magic.t                COMPAT      60 tests in a BEGIN block, which is not run again: test.pl counts from 1 at run-time
+op/magic.t                COMPAT    60 tests in a BEGIN block, which is not run again: test.pl counts from 1 at run-time
 op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
 op/override.t             PLAN      the compiler dies: subs of Config_heavy.pl redefined
 op/split.t                TESTS     tests 101, 102, 105-107
@@ -54,6 +53,5 @@ re/overload.t             TESTS     test 86
 re/pat_advanced.t         PLAN      the compiler dies: string constant argument contains NUL, "_charnames\000A"
 re/qr_gc.t                TESTS     tests 1, 2
 re/regexp.t               PLAN      Bizarre copy of CODE in scalar assignment at line 431, or a timeout
-re/subst.t                TESTS     tests 112-114
 uni/class.t               PLAN      Unknown user-defined property name \p{main::IsProperty}, after test 11
 uni/normalize.t           TESTS     test 12078
