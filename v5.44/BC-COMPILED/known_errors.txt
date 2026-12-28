@@ -26,31 +26,20 @@
 ../lib/charnames.t     COMPAT    needs lib/unicore/xyzzy_alias.pl of a build tree, fails with the installed perl too
 ../lib/DB.t            COMPAT    tests 13, 24 compare $0, the bytecode file, with the source file of caller
 ../lib/diagnostics.t   COMPAT    BEGIN failed: Can't locate ./t/test.pl
-../lib/overload.t      PLAN      tests 4892, 4893, 4898, 4903, 4906, 4911, 4912 ..., and no plan
 ../lib/perl5db.t       COMPAT    needs ../lib/perl5db/t of a build tree, fails with the installed perl too
-../lib/vmsish.t        EXIT      test 1: $^H at run-time is not the one of the end of the compilation
 ../lib/warnings.t      COMPAT    tests 500, 565 fail with the installed perl too
 comp/final_line_num.t  COMPAT    test source is a deliberate syntax error
-comp/parser.t          TESTS     test 175
-io/layers.t            TESTS     tests 9, 12-14, 17-23, 25, 27, 30-34, 36, 39
-op/caller.t            PLAN      tests 1, 107
+op/caller.t            COMPAT    test 1 compares the bytecode file with the source file of caller, in a BEGIN block; 107 of the 112 planned tests are run
 op/current_sub.t       COMPAT    tests in BEGIN blocks, which are not run again: test.pl counts from 1 at run-time
 op/dbm.t               COMPAT    test 3 fails with the installed perl too
 op/goto-sub.t          COMPAT    needs XS::APItest
 op/goto_xs.t           COMPAT    needs XS::APItest
 op/leaky-magic.t       COMPAT    counts its plan with use tests N; which is run again at load-time: twice the tests are planned
-op/lexsub.t            TESTS     tests 78, 142
 op/magic.t             COMPAT    60 tests in a BEGIN block, which is not run again: test.pl counts from 1 at run-time
-op/split.t             TESTS     tests 112, 113, 116-118
 op/stat.t              COMPAT    tests 45, 46, 48 need a tty, they fail with the installed perl too
-op/sub_lval.t          TESTS     test 136: sub declaration with :lvalue applies it to XSUBs
-op/taint.t             TESTS     tests 865, 866
-op/tie_fetch_count.t   TESTS     tests 59-61: readline() on unopened filehandle DATA
 op/try.t               COMPAT    tests 22, 23 compare $0, the bytecode file, with the source file of caller and of a warning
-re/overload.t          TESTS     test 86
+re/overload.t          TESTS     test 86: (??{}) pattern rewritten by overload::constant qr and a concat overload
 re/pat_advanced.t      TESTS     test 800: a charnames handler with a state is called again at load-time for m'\N{EVIL}'
-re/qr_gc.t             TESTS     tests 1, 2
-re/regexp.t            PLAN      Bizarre copy of ARRAY in padsv scalar assignment at line 467
 re/uniprops01.t        COMPAT    needs lib/unicore/TestProp.pl of a build tree
 re/uniprops02.t        COMPAT    needs lib/unicore/TestProp.pl of a build tree
 re/uniprops03.t        COMPAT    needs lib/unicore/TestProp.pl of a build tree
