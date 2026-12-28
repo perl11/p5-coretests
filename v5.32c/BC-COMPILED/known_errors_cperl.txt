@@ -50,8 +50,7 @@ op/taint.t                TESTS     tests 791, 792, 882, 884, 886, 888
 op/tie_fetch_count.t      TESTS     tests 59-61: readline() on unopened filehandle DATA
 op/type-origin.t          TESTS     test 22: the rettype hint of an unbound multi call
 re/overload.t             TESTS     test 86
-re/pat_advanced.t         PLAN      the compiler dies: string constant argument contains NUL, "_charnames\000A"
+re/pat_advanced.t         TESTS     test 800: a charnames handler with a state is called again at load-time for m'\N{EVIL}'
 re/qr_gc.t                TESTS     tests 1, 2
 re/regexp.t               PLAN      Bizarre copy of CODE in scalar assignment at line 431, or a timeout
-uni/class.t               PLAN      Unknown user-defined property name \p{main::IsProperty}, after test 11
 uni/normalize.t           TESTS     test 12078

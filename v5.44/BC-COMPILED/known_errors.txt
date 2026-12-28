@@ -48,7 +48,7 @@ op/taint.t             TESTS     tests 865, 866
 op/tie_fetch_count.t   TESTS     tests 59-61: readline() on unopened filehandle DATA
 op/try.t               COMPAT    tests 22, 23 compare $0, the bytecode file, with the source file of caller and of a warning
 re/overload.t          TESTS     test 86
-re/pat_advanced.t      PLAN      the compiler dies: string constant argument contains NUL, "_charnames\000A"
+re/pat_advanced.t      TESTS     test 800: a charnames handler with a state is called again at load-time for m'\N{EVIL}'
 re/qr_gc.t             TESTS     tests 1, 2
 re/regexp.t            PLAN      Bizarre copy of ARRAY in padsv scalar assignment at line 467
 re/uniprops01.t        COMPAT    needs lib/unicore/TestProp.pl of a build tree
@@ -61,4 +61,3 @@ re/uniprops07.t        COMPAT    needs lib/unicore/TestProp.pl of a build tree
 re/uniprops08.t        COMPAT    needs lib/unicore/TestProp.pl of a build tree
 re/uniprops09.t        COMPAT    needs lib/unicore/TestProp.pl of a build tree
 re/uniprops10.t        COMPAT    needs lib/unicore/TestProp.pl of a build tree
-uni/class.t            PLAN      Unknown user-defined property name \p{main::IsProperty}, after test 11
