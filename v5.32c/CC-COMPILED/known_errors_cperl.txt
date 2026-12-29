@@ -25,57 +25,18 @@
 ../lib/blib.t             COMPAT    tests 1, 4, 5 fail with the installed cperl too
 ../lib/charnames.t        COMPAT    needs lib/unicore/UnicodeData.txt of a build tree, fails with the installed cperl too
 ../lib/Config.t           COMPAT    test 3 fails with the installed cperl too
-../lib/DB.t               PLAN      Plan was valid
+../lib/DB.t               COMPAT    tests 13, 24 compare $0, the binary, with the source file of caller
 ../lib/diagnostics.t      COMPAT    BEGIN failed--compilation aborted
-../lib/dumpvar.t          PLAN      Plan was valid
-../lib/fields.t           PLAN      Plan was valid
-../lib/inline.t           TESTS     Test results:
-../lib/integer.t          EXIT      Exit code is 3
-../lib/locale.t           SIG       Exit signal is 139 
-../lib/overload.t         BC        ../lib/overload_cc.c is generated (-O2)
-../lib/overload64.t       PLAN      Plan was valid
-../lib/overloading.t      EXIT      Exit code is 5
 ../lib/perl5db.t          COMPAT    needs XS::APItest, tests 9, 10, 136 fail with the installed cperl too
-../lib/Symbol.t           EXIT      Exit code is 1
-../lib/unroll.t           TESTS     Test results:
-../lib/utf8.t             PLAN      Plan was valid
+../lib/unroll.t           COMPAT    22 tests count the enteriter ops of a sub with B, a CC sub has only its fake op
 ../lib/vars_carp.t        COMPAT    tests that use vars does not load Carp, the compiler loads it
 comp/final_line_num.t     COMPAT    test source is a deliberate syntax error
-comp/form_scope.t         SIG       134: pp_leave: Assertion CxTYPE(cx) == CXt_BLOCK, only with DEBUGGING
-comp/parser.t             TESTS     Test results:
 comp/require.t            COMPAT    saves %INC in BEGIN and restores it, with the modules of the compiler
-op/64bitint.t             TESTS     large integers are compared and added as doubles
 op/aelem_u.t              COMPAT    needs XS::APItest, fails with the installed cperl too
-op/coreamp.t              PLAN      Plan was valid
-op/eval.t                 SIG       Exit signal is 139 
-op/goto.t                 SIG       139: goto NOWHERE, endless recursion in S_dofindlabel
 op/goto_xs.t              COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
-op/gv.t                   TESTS     280, 282: gv_downgrade, the constant is a glob
-op/infnan.t               TESTS     Test results:
-op/loopctl.t              PLAN      dies at 62: last $label in an eval, Label not found
 op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
-op/method.t               TESTS     175, 198: static XS method call with local *name, and after delete $Class::{name}
-op/my.t                   TESTS     Test results:
-op/native-array.t         TESTS     Test results:
-op/native-str.t           PLAN      Plan was valid
-op/native.t               TESTS     Test results:
-op/pack.t                 PLAN      Plan was valid
-op/range.t                PLAN      Plan was valid
-op/ref.t                  PLAN      Plan was valid
-op/switch.t               SIG       Exit signal is 134 
-op/taint.t                SIG       Exit signal is 139 
-op/type-origin.t          PLAN      Plan was valid
-op/universal.t            TESTS     78-80: UNIVERSAL::can(*STDOUT, "turn") with sub IO::Handle::turn
-op/utftaint.t             SIG       Exit signal is 139 
-op/vec.t                  TESTS     44, 46: large offset, bytes=2 biglog2=63
-op/write.t                SIG       139: pp_rv2gv in pp_main
-opbasic/arith.t           TESTS     large integers are compared and added as doubles
-opbasic/cmp.t             TESTS     large integers are compared and added as doubles
+op/write.t                COMPAT    578 is a leak test, a static FORMAT is not freed
 re/overload.t             TESTS     86: (??{}) pattern rewritten by overload::constant qr and a concat overload
-re/pat.t                  TESTS     39: yz matches /y/o (or not)
-re/pat_advanced.t         SIG       Exit signal is 139 
-re/qr_gc.t                TESTS     Test results:
-uni/class.t               SIG       Exit signal is 139 
+re/pat_advanced.t         TESTS     800, 801: a charnames handler with a state is called again at init for m'\N{EVIL}'
 uni/greek.t               COMPAT    use encoding (cperl only): the patterns are compiled at init without the lexical encoding
 uni/latin2.t              COMPAT    use encoding (cperl only): the patterns are compiled at init without the lexical encoding
-uni/normalize.t           TESTS     12078: NAME_HEK of a sub with a prototype
