@@ -7,7 +7,7 @@ dir=`dirname $rp`
 # chdir to t/CORE/v5.xx
 pushd $dir/..
 
-TESTDIRS="base cmd comp extra io mro op opbasic re uni"
+TESTDIRS="base class cmd comp extra io mro op opbasic re uni"
 NEWVERSION="CORE/v5.24"
 OLDVERSIONS="CORE/v5.14"
 
