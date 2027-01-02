@@ -26,7 +26,7 @@
 ../lib/charnames.t        COMPAT    needs lib/unicore/UnicodeData.txt of a build tree, fails with the installed cperl too
 ../lib/Config.t           COMPAT    test 3 fails with the installed cperl too
 ../lib/DB.t               COMPAT    tests 13, 24 compare $0, the bytecode file, with the source file of caller
-../lib/diagnostics.t      COMPAT    BEGIN failed--compilation aborted
+../lib/diagnostics.t      COMPAT    BEGIN failed: Can't locate ./t/test.pl, needs a build tree, fails with the installed cperl too
 ../lib/overloading.t      COMPAT    2 tests in a BEGIN block, which is not run again: Test::More counts from 1 at run-time
 ../lib/perl5db.t          COMPAT    needs XS::APItest, tests 9, 10, 136 fail with the installed cperl too
 comp/require.t            COMPAT    %origINC = %INC of a BEGIN block has Config.pm of the compiler: with %INC = %origINC require Config does not load it
@@ -34,9 +34,7 @@ op/aelem_u.t              COMPAT    needs XS::APItest, fails with the installed 
 op/caller.t               COMPAT    test 5 compares the bytecode file with the source file of caller, in a BEGIN block; 97 of the 98 planned tests are run
 op/coresubs.t             COMPAT    uses B itself, with the B::UNOP methods of the compiler
 op/current_sub.t          COMPAT    tests in BEGIN blocks, which are not run again: test.pl counts from 1 at run-time
-op/goto_xs.t              COMPAT    BEGIN failed--compilation aborted at (eval 9) line 1.
+op/goto_xs.t              COMPAT    needs XS::APItest, fails with the installed cperl too
 op/leaky-magic.t          COMPAT    counts its plan with use tests N; which is run again at load-time: twice the tests are planned
 op/magic.t                COMPAT    60 tests in a BEGIN block, which is not run again: test.pl counts from 1 at run-time
 op/method-combinations.t  COMPAT    declares classes named B and C, which close the stashes of the compiler
-re/overload.t             TESTS     test 86: (??{}) pattern rewritten by overload::constant qr and a concat overload
-re/pat_advanced.t         TESTS     test 800: a charnames handler with a state is called again at load-time for m'\N{EVIL}'
